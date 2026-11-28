@@ -398,6 +398,15 @@ EN = {
     "{me}: {land_name} – {c_card_name} bekommt Fear": "{me}: {land_name} – {c_card_name} gains fear",
     "{me}: {land_name} enttappt {c_card_name}": "{me}: {land_name} untaps {c_card_name}",
     "{me}: {land_name} – opfert {c_card_name}": "{me}: {land_name} – sacrifices {c_card_name}",
+    # SDS Paket D
+    "{p}: zieht {n}": "{p}: draws {n}",
+    "{p}: {src} – {pick} aus der Bibliothek ins Spiel": "{p}: {src} – {pick} from the library onto the battlefield",
+    "{p}: {src} sucht {pick}": "{p}: {src} searches for {pick}",
+    "{p}: {c_card_name} bekommt eine Indestructible-Marke": "{p}: {c_card_name} gets an indestructible counter",
+    " (zahlt {n} Leben)": " (pays {n} life)",
+    "{p}: Pact Boon – Treasure ({card_name} aus dem Exil)": "{p}: Pact Boon – Treasure ({card_name} from exile)",
+    "{me}: {c_card_name} – {top_name} ins Exil (spielbar)": "{me}: {c_card_name} – {top_name} into exile (playable)",
+    "{p}: {c_card_name} – {top_name} ins Exil (spielbar)": "{p}: {c_card_name} – {top_name} into exile (playable)",
     # Namen der Spieler im Protokoll
     "Wir": "We",
     "Gegner": "Opponent",

@@ -156,6 +156,8 @@ class Creature:
             base += sum(s[2] for s in self._cond())
         if self.card.lib_creature_minus and p is not None:  # Avoided Stairwurm
             base -= sum(1 for c in p.library if c.is_creature)
+        if self.card.legend_colors_pt and p is not None:  # SDS Sisay, Weatherlight Captain
+            base += legend_colors(p, self)
         return base
 
     @property
@@ -172,6 +174,8 @@ class Creature:
             out += sum(s[3] for s in self._cond())
         if self.card.lib_creature_minus and p is not None:
             out -= sum(1 for c in p.library if c.is_creature)
+        if self.card.legend_colors_pt and p is not None:
+            out += legend_colors(p, self)
         return out
 
     def _cond(self):
@@ -255,6 +259,8 @@ class Creature:
         Schaden ausserhalb des Kampfs am Gegner (Whiplash Wordsmith) und von anderen eigenen Kreaturen verliehene
         (Ghalta: Trample, Saheeli: Haste fuer Thopter, Vigorbloom Vanguard: Vigilance mit +1/+1-Marke)."""
         if keyword in self.card.kw or keyword in self.extra:
+            return True
+        if keyword == "indestructible" and self.once.get("indestructible_counter"):  # SDS Drivnod (122.1b)
             return True
         p = self.ctl
         if p is None:
@@ -430,6 +436,15 @@ def ward_of(c):
 def _defender_ok(c):
     """Defender gilt nicht: nach einem Surveil (Surveillance Phantasm) oder mit Ghalta the Immovable auf dem Feld."""
     return c.lifted or (c.ctl is not None and any(x.card.defender_attack and not x.dead for x in c.ctl.creatures))
+
+
+def legend_colors(p, src):
+    """SDS Sisay: Farben unter den anderen eigenen legendaeren Permanents (Kreaturen, Planeswalker, andere Permanents;
+    Farbe aus den Manakosten, 105.2). Laender und Token ohne Manakosten sind farblos."""
+    cards = [c.card for c in p.creatures if c is not src and not c.dead and c.card.legendary]
+    cards += [w.card for w in p.walkers if w.card.legendary]
+    cards += [x for x in p.perms if isinstance(x, Card) and x.legendary]
+    return len({col for card in cards for _g, cols in card.alts for col, _n in cols})
 
 
 def can_attack(c, step):
@@ -3285,6 +3300,15 @@ def on_cast(p, card, step, e):
     p.sos_casts = (step, n + 1 if turn == step else 1)
     if p.sos_casts[1] == 3:
         prepare_by(p, "third_spell", e)
+    if p.sos_casts[1] == 2:  # SDS Stella Lee: zweiter Zauber in diesem Zug (nicht durch sich selbst)
+        for c in [c for c in p.creatures if c.card.second_spell_impulse and not c.dead
+                  and not (c.card is card and c.entered == step)]:
+            for _ in range(c.card.second_spell_impulse):
+                if p.library:
+                    top = p.library.pop(0)
+                    p.impulse.append((top, p.own_turns + 1))
+                    e["events"].append(i18n.t("{p}: {c_card_name} – {top_name} ins Exil (spielbar)", p=i18n.t(p.name),
+                                              c_card_name=c.card.name, top_name=top.name))
     sos_on_cast(p, card, step, e)
     sos_copy_on_cast(p, card, step, e)
     if card.is_creature:  # SOS Abigale: nicht durch sich selbst (sie ist beim Wirken noch nicht im Spiel)
@@ -4199,6 +4223,10 @@ def bury(players, e):
         legend_rule(p, e)
     triggers = []  # erst alle gleichzeitig sterben lassen (704.3), dann die Ausloeser
     copies_made, returns, bolts, death_made = [], [], [], []
+    # SDS Drivnod: Tod-Ausloeser eigener Permanents loesen ein weiteres Mal aus; ein Drivnod, der im selben Moment
+    # stirbt, zaehlt noch (603.10a, Rueckblick)
+    twice = {id(q): 1 + sum(1 for c in q.creatures if c.card.death_double)
+             for q in players}
     died = []  # (Kontrolleur, Kreatur) fuer TRK-Ausloeser bei Tod
     for p in players:  # Invigorator, der in diesem Moment stirbt, loest trotzdem aus
         for c in p.creatures:
@@ -4212,14 +4240,14 @@ def bury(players, e):
         dying = [c for c in p.creatures
                  if is_dying(c)]
         triggers += [(p, w.card.ally_death_ping or (0, 0), w.card.ally_death_life) for w in watchers for d in dying
-                     if d is not w]
+                     if d is not w] * twice[id(p)]
         drains = [c.card.death_drain for c in p.creatures if c.card.death_drain]  # SOS Arnyn, Cauldron of Essence
         drains += [x.death_drain for x in p.perms if isinstance(x, Card) and x.death_drain]
         triggers += [(p, "drain", (loss, life)) for loss, life, small in drains for d in dying
-                     if not small or d.power <= 1 or d.toughness <= 1]
+                     if not small or d.power <= 1 or d.toughness <= 1] * twice[id(p)]
         loyalty = sum(c.death_loyalty for c in p.perms) + sum(c.card.death_loyalty for c in p.creatures)
         if loyalty:  # Way of the Necromancer: je gestorbene eigene Kreatur Loyalty auf einen vorhandenen Jace
-            triggers += [(p, "loyalty", loyalty)] * len(dying)
+            triggers += [(p, "loyalty", loyalty)] * len(dying) * twice[id(p)]
     moves = []  # Graft Surgeon: Marken auf eine eigene Kreatur, die ueberlebt
     for p in players:
         exile_instead = p.opponent is not None and any(w.card.opp_exile_instead for w in p.opponent.walkers)
@@ -4251,8 +4279,9 @@ def bury(players, e):
                     (c.owner or p).bones_back.append(c.base_card or c.card)
                 if any(a.aura_return for a in c.auras) and not c.card.is_token and c.land_source is None:
                     returns.append((c.owner or p, c.card))  # Ferocity of the Hunt
+                times = twice[id(p)]
                 if c.card.death_draw:  # Simulacrum Shaper
-                    _draw(p, c.card.death_draw)
+                    _draw(p, c.card.death_draw * times)
                 if c.card.colossus_death:  # SOS Colossus of the Blood Age
                     n = 0
                     while surplus_land(p) is not None:
@@ -4268,17 +4297,18 @@ def bury(players, e):
                 if any(x.charge_on_death for x in p.perms):  # Gardenize
                     p.charges += sum(1 for x in p.perms if x.charge_on_death)
                 if c.card.death_token_copy and not c.card.is_token:  # Sphinx of False Conclusions (707.2, 111.10)
-                    copies_made.append((p, c.card._replace(is_token=True)))
+                    copies_made += [(p, c.card._replace(is_token=True))] * times
                 died.append((p, c))
                 if c.card.death_bolt:  # Munitions Enthusiast
-                    bolts.append((p, c.card.death_bolt, c.card.name))
+                    bolts += [(p, c.card.death_bolt, c.card.name)] * times
                 if c.card.death_tokens:  # The Duras Sisters, Tenacious Drone
-                    death_made.append((p, c.card))
+                    death_made += [(p, c.card)] * times
                 if c.card.death_heartwood:  # Aerid Konstrari: ungetappt, sofort offenes Mana (kein 302.6)
-                    if artifact_tokens(p, HEARTWOOD, c.card.death_heartwood, p.now, e):
-                        p.open += list(HEARTWOOD.mana_src) * c.card.death_heartwood
+                    if artifact_tokens(p, HEARTWOOD, c.card.death_heartwood * times, p.now, e):
+                        p.open += list(HEARTWOOD.mana_src) * c.card.death_heartwood * times
                 _leave(p, c.card)
-                gain_life(p, c.card.death_life)
+                for _ in range(times if c.card.death_life else 0):
+                    gain_life(p, c.card.death_life)
                 e["deaths"].append(f"{c.card.name} ({p.name})")
     for owner, card in returns:  # Ferocity of the Hunt: getappt zurueck (neues Objekt)
         if card in owner.graveyard:
@@ -4297,9 +4327,9 @@ def bury(players, e):
     for p, card in death_made:
         make_tokens(p, list(card.death_tokens), p.now, e, p.opponent, card.name)
     if died:
-        death_watchers(players, died, e)
+        death_watchers(players, died, e, twice)
         for p in players:
-            for _ in died:
+            for _ in died * twice[id(p)]:
                 mission_trigger(p, "creature_dies", p.now, e)
     for p, n, name in bolts:
         death_bolt(p, n, name, e)
@@ -4338,17 +4368,18 @@ def bury(players, e):
     phase_check(players, e)
 
 
-def death_watchers(players, died, e):
+def death_watchers(players, died, e, twice=None):
     """TRK-Ausloeser, wenn Kreaturen sterben: Excalbian Gamemaster (sie selbst oder eine andere eigene: Marke auf eine
     eigene Kreatur), "another creature dies" (Survivalist einmal je Zug, Gowron je Kreatur, Grand Nagus Zek: Treasure
     einmal je Zug) und Sarcophagus (Charge-Marke, solange er keine Kreatur ist)."""
     for p in players:
+        times = (twice or {}).get(id(p), 1)  # SDS Drivnod
         mine = [c for q, c in died if q is p]
         for src in mine + [c for c in p.creatures if not c.dead]:  # gestorbene Quellen sehen ihren Tod (603.10a)
             n = src.card.death_ally_counter
             if n and mine:
                 alive = [c for c in p.creatures if not c.dead]
-                for _ in mine:
+                for _ in mine * times:
                     if alive:
                         pick = max(alive, key=danger)
                         pick.bonus += n
@@ -4360,7 +4391,7 @@ def death_watchers(players, died, e):
             if src.card.death_watch_counter:
                 n, once = src.card.death_watch_counter
                 if not once:
-                    src.bonus += n * len(others)
+                    src.bonus += n * len(others) * times
                 elif src.once.get("death_watch") != p.now:
                     src.once["death_watch"] = p.now
                     src.bonus += n
@@ -7038,6 +7069,11 @@ def sos_copy_on_cast(p, card, step, e):
             if p.treasures > 0:
                 p.treasures -= 1
                 k += 1
+        if getattr(p, "sos_casts", (None, 0))[1] >= 3 and p.sos_casts[0] == step:  # SDS Stella Lee
+            for stella in [c for c in p.creatures if c.card.stella_copy and tap_ready(p, c)]:
+                stella.tapped = True
+                k += 1
+                break
         for _a in [c for c in p.creatures if c.card.aziza_copy and not c.dead]:
             free = [c for c in p.creatures if not c.dead and not c.tapped]
             if p.turn_start != p.now and len(free) >= 3:
@@ -7948,6 +7984,13 @@ def game_lost(p):
 def end_step_triggers(me, opp, e):
     """Beginn des Endsegments von me: Armus (der Gegner wirft zwei Karten ab, nur im eigenen Zug); Gul Dukat (in jedem
     Endsegment: der Gegner verliert das in diesem Zug verlorene Leben noch einmal, wir gewinnen es)."""
+    for c in list(me.creatures):  # SDS Prosper (Mystic Arcanum): bis Ende des naechsten eigenen Zugs spielbar
+        for _ in range(c.card.end_impulse if not c.dead else 0):
+            if me.library:
+                top = me.library.pop(0)
+                me.impulse.append((top, me.own_turns + 1))
+                e["events"].append(i18n.t("{me}: {c_card_name} – {top_name} ins Exil (spielbar)", me=i18n.t(me.name),
+                                          c_card_name=c.card.name, top_name=top.name))
     for c in list(me.creatures):  # Georgiou: 3 Leben, ziehen, bei 0 oder weniger zehn Officers
         if c.card.georgiou and not c.dead:
             me.life -= 3
@@ -8348,8 +8391,9 @@ def _best_from_gy(p, cands):
     return max(cands, key=lambda c: (not c.is_land, c.mv, c.power, c.name))
 
 
-def put_back(p, card, dest, step, e, opp=None, tapped=False, counters=0, finality=False):
-    """Eine Karte aus dem Friedhof (schon entfernt) aufs Feld bzw. auf die Hand."""
+def put_back(p, card, dest, step, e, opp=None, tapped=False, counters=0, finality=False, note=True):
+    """Eine Karte aus dem Friedhof (schon entfernt) aufs Feld bzw. auf die Hand. note=False: ohne die Meldung "aus dem
+    Friedhof" (die Karte kommt von anderswo, z. B. aus der Bibliothek)."""
     if dest == "hand":
         p.hand.append(card)
         e["events"].append(i18n.t("{p}: {card_name} aus dem Friedhof auf die Hand", p=i18n.t(p.name), card_name=card.name))
@@ -8369,7 +8413,8 @@ def put_back(p, card, dest, step, e, opp=None, tapped=False, counters=0, finalit
     else:
         p.perms.append(card)
         permanent_enters(p, opp, card, step, e)
-    e["events"].append(i18n.t("{p}: {card_name} aus dem Friedhof ins Spiel", p=i18n.t(p.name), card_name=card.name))
+    if note:
+        e["events"].append(i18n.t("{p}: {card_name} aus dem Friedhof ins Spiel", p=i18n.t(p.name), card_name=card.name))
 
 
 def graveyard_casts(p):
@@ -9004,6 +9049,7 @@ def end_step_instants(dfn, act, e, step):
         _resolve(dfn, act, card._replace(draws=card.alt_draws) if card.alt_draws else card, step, e, to_exile=True)
     end_step_cycling(dfn, e)
     lasting_abilities(dfn, act, step, e, own_turn=False, mode="rest")
+    drivnod_counter(dfn, e)
     tap_artifact_abilities(dfn, e)
     draw_abilities(dfn, e)
     gy_draws(dfn, e)
@@ -9271,6 +9317,9 @@ def apply_ability(p, src, ab, target, e=None, gy=None):
                 make_tokens(p, [atom[1:]], p.now, e, p.opponent, src.card.name if src is not None else i18n.t("Fähigkeit"))
             did = True
             continue
+        if kind in SDS_D_KINDS:  # SDS Paket D: Kenrith, Loot, beide Sisays
+            did = sds_d_effect(p, src, atom, e) or did
+            continue
         scope = atom[-1]
         if kind == "uncounter":  # SDS Mikaeus: Kosten (Marke von der Quelle entfernen), bewirkt allein nichts
             if src is not None:
@@ -9278,6 +9327,10 @@ def apply_ability(p, src, ab, target, e=None, gy=None):
             continue
         if scope == "all":
             hit = [c for c in p.creatures if not c.dead]
+        elif scope == "every":  # SDS Kenrith: alle Kreaturen (die des Gegners nur im echten Spiel, nicht beim Probieren)
+            hit = [c for c in p.creatures if not c.dead]
+            if e is not None and p.opponent is not None:
+                hit += [c for c in p.opponent.creatures if not c.dead]
         elif scope == "others":  # SDS Mikaeus: jede andere eigene Kreatur
             hit = [c for c in p.creatures if not c.dead and c is not src]
         elif scope == "countered":
@@ -9300,6 +9353,98 @@ def apply_ability(p, src, ab, target, e=None, gy=None):
                 c.bonus += c.bonus
             did = True
     return did
+
+
+SDS_D_KINDS = ("draw", "reanimate_gy", "dig_creature", "tutor_hand", "tutor_bf")
+
+
+def sds_d_effect(p, src, atom, e):
+    """SDS Paket D (Faehigkeiten): ("draw", n) - Kenrith, "target player" sind wir; ("reanimate_gy",) - Kenrith, nur
+    eigene Kreaturenkarten (eine fremde kaeme unter die Kontrolle ihres Besitzers); ("dig_creature", n) - Loot;
+    ("tutor_hand", "legendary") - Captain Sisay; ("tutor_bf", "legendary_lt_power") - Sisay, Weatherlight Captain.
+    e None: nur pruefen, ob es etwas bewirkt (die Bibliothek darf beim Suchen angesehen werden, 701.23)."""
+    kind = atom[0]
+    if kind == "draw":
+        if e is not None:
+            _draw(p, atom[1])
+            e["events"].append(i18n.t("{p}: zieht {n}", p=i18n.t(p.name), n=atom[1]))
+        return bool(p.library)
+    if kind == "reanimate_gy":
+        cands = [c for c in gy_candidates(p, "creature") if legend_ok(p, c)]
+        if cands and e is not None:
+            pick = _best_from_gy(p, cands)
+            p.graveyard.remove(pick)
+            put_back(p, pick, "battlefield", p.now, e, p.opponent)
+        return bool(cands)
+    if kind == "dig_creature":  # Loot: oberste N ansehen, Kreatur mit MW <= Laender aufs Feld, Rest unten zufaellig
+        if e is None:
+            return bool(p.library)
+        top, p.library = p.library[:atom[1]], p.library[atom[1]:]
+        cands = [c for c in top if c.is_creature and c.mv <= len(p.lands) and legend_ok(p, c)]
+        pick = max(cands, key=lambda c: (c.mv, c.power, c.name)) if cands else None
+        if pick is not None:
+            top.remove(pick)
+        random.shuffle(top)
+        p.library.extend(top)
+        if pick is not None:
+            put_back(p, pick, "battlefield", p.now, e, p.opponent, note=False)
+            e["events"].append(i18n.t("{p}: {src} – {pick} aus der Bibliothek ins Spiel", p=i18n.t(p.name),
+                                      src=src.card.name if src is not None else "", pick=pick.name))
+        return True
+    if kind == "tutor_hand":  # Captain Sisay: die teuerste legendaere Karte, die man bald wirken kann
+        cands = [c for c in p.library if c.legendary]
+        if cands and e is not None:
+            pick = max(cands, key=lambda c: (c.mv <= len(p.lands) + 1, legend_ok(p, c), c.mv, c.name))
+            p.library.remove(pick)
+            random.shuffle(p.library)
+            p.hand.append(pick)
+            e["events"].append(i18n.t("{p}: {src} sucht {pick}", p=i18n.t(p.name),
+                                      src=src.card.name if src is not None else "", pick=pick.name))
+        return bool(cands)
+    if kind == "tutor_bf":  # Sisay, Weatherlight Captain: legendaeres Permanent mit MW < Sisays Power aufs Feld
+        power = src.power if src is not None else 0
+        cands = [c for c in p.library if c.legendary and not c.is_instant_sorcery and c.mv < power and legend_ok(p, c)]
+        if cands and e is not None:
+            pick = max(cands, key=lambda c: (c.mv, c.power, c.name))
+            p.library.remove(pick)
+            random.shuffle(p.library)
+            put_back(p, pick, "battlefield", p.now, e, p.opponent, note=False)
+            e["events"].append(i18n.t("{p}: {src} – {pick} aus der Bibliothek ins Spiel", p=i18n.t(p.name),
+                                      src=src.card.name if src is not None else "", pick=pick.name))
+        return bool(cands)
+    return False
+
+
+def drivnod_counter(p, e):
+    """SDS Drivnod: "{B/P}{B/P}, Exile three creature cards from your graveyard: Put an indestructible counter on
+    Drivnod" - sobald es geht (eigene Main Phase vor dem Angriff, Ende des gegnerischen Zugs); jedes Phyrexian-Symbol
+    mit freiem {B}, sonst mit 2 Leben (107.4f), solange danach noch mindestens 10 Leben bleiben. Exiliert werden die
+    schwaechsten Kreaturenkarten; eine Marke reicht."""
+    for c in p.creatures:
+        spec = c.card.gy_indestructible
+        if not spec or c.dead or c.once.get("indestructible_counter"):
+            continue
+        color, symbols, n = spec
+        fodder = [g for g in p.graveyard if g.is_creature]
+        if len(fodder) < n:
+            continue
+        mana = 0
+        rest = list(p.open)
+        for _ in range(symbols):
+            left = pay(rest, ((0, ((color, 1),)),))
+            if left is None or any(pay(left, need) is None for need in _reserved(p)):
+                break
+            rest, mana = left, mana + 1
+        life = 2 * (symbols - mana)
+        if life and p.life - life < 10:
+            continue
+        p.open = rest
+        p.life -= life
+        for g in sorted(fodder, key=lambda g: (g.mv, g.power, g.name))[:n]:
+            p.graveyard.remove(g)
+        c.once["indestructible_counter"] = True
+        e["events"].append(i18n.t("{p}: {c_card_name} bekommt eine Indestructible-Marke", p=i18n.t(p.name),
+                                  c_card_name=c.card.name) + (i18n.t(" (zahlt {n} Leben)", n=life) if life else ""))
 
 
 def _reserved(p):
@@ -9402,7 +9547,8 @@ def _attack_value(me, opp, step):
 def lasting_abilities(p, opp, step, e, own_turn, mode):
     """Marken, Empower und Surveil (nur am Ende des gegnerischen Zugs): Marken zuerst (auf die gefaehrlichste passende
     Kreatur), dann Empower, dann Surveil. Dazu Faehigkeiten aus dem Friedhof (Campus Crier)."""
-    rank = {"counter": 0, "return_self": 1, "return": 1, "token": 1, "empower": 2, "surveil": 3, "life": 3}
+    rank = {"counter": 0, "return_self": 1, "return": 1, "token": 1, "empower": 2, "surveil": 3, "life": 3,
+            "reanimate_gy": 1, "dig_creature": 1, "tutor_bf": 1, "tutor_hand": 2, "draw": 2}  # SDS Paket D
     for _round in range(10):
         sources = [(src, ab, None) for src, ab in ability_sources(p, step, own_turn, main=own_turn)]
         sources += [(None, (card.gy_ability[0], 0, False, "sorcery" if card.gy_ability_sorcery else "instant",
@@ -9426,6 +9572,10 @@ def lasting_abilities(p, opp, step, e, own_turn, mode):
                 continue
             if "return" in kinds and not apply_ability(p, src, ab, None, None, gy):
                 continue  # nichts Passendes im Friedhof
+            if own_turn and gy is None and kinds & {"draw", "life", "tutor_hand"}:
+                continue  # SDS Kenrith, Captain Sisay: Ziehen, Leben, Suchen am Ende des gegnerischen Zugs
+            if kinds & set(SDS_D_KINDS) and not apply_ability(p, src, ab, None, None):
+                continue  # nichts zu holen
             if "return" in kinds and any(a[1] == "land" for a in ab[4] if a[0] == "return") \
                     and len(p.lands) + sum(c.is_land for c in p.hand) >= CYCLE_CAP:
                 continue  # Laender nur zurueck, solange welche fehlen
@@ -9478,13 +9628,15 @@ def pre_attack_abilities(me, opp, step, e):
     """Eigene Main Phase vor dem Angriff: Marken und Empower mit freiem Mana, danach Flying/Menace verleihen, wenn
     dadurch mehr Schaden durchkommt (bei Lethal auch mit Mana fuer Instants und Treasure, sonst mit freiem Mana)."""
     lasting_abilities(me, opp, step, e, own_turn=True, mode="free")
+    drivnod_counter(me, e)
     _surveil_to_attack(me, opp, step, e)
     for _round in range(10):
         base = _attack_value(me, opp, step)
         options = []
         for src, ab in ability_sources(me, step, own_turn=True, main=True):
             grants = {k for a in ab[4] if a[0] == "grant" for k in a[1]}
-            if not grants & {"flying", "menace", "unblockable"} or not _kinds(ab) <= {"pump", "grant"}:
+            if not grants & {"flying", "menace", "unblockable", "haste", "trample"} \
+                    or not _kinds(ab) <= {"pump", "grant"}:  # Haste/Trample: SDS Kenrith
                 continue
             if ab[2] and (src is None or any(a[-1] == "self" for a in ab[4])):
                 continue  # mit {T}: nur fuer eine andere Kreatur; die Quelle greift dann nicht an
@@ -10463,7 +10615,7 @@ def combat_impulse_main2(me, opp, step, e):
         if card.is_land:
             if me.land_now is not None:
                 continue
-            _take_impulse(me, card)
+            _take_impulse(me, card, e)
             me.lands.append(card)
             me.land_now = card
             tapped = land_tapped(me, enters_tapped(card, me.lands[:-1]))
@@ -10478,7 +10630,7 @@ def combat_impulse_main2(me, opp, step, e):
         if not _cast_from_open(me, card):
             me.hand.remove(card)
             continue
-        _take_impulse(me, card)
+        _take_impulse(me, card, e)
         me.cast_count += 1
         e["events"].append(i18n.t("{me}: wirkt {card_name} aus dem Exil", me=i18n.t(me.name), card_name=card.name))
         _resolve(me, opp, card, step, e)
@@ -10509,10 +10661,18 @@ def expire_impulse(p):
     p.impulse = [(c, last) for c, last in p.impulse if last > p.own_turns or c.cast_from_exile]  # Khan
 
 
-def _take_impulse(p, card):
+def _take_impulse(p, card, e=None):
+    """Eine Karte wird aus dem Exil gespielt; SDS Prosper (Pact Boon): je Prosper ein Treasure."""
     for i, (c, _last) in enumerate(p.impulse):
         if c == card:
             del p.impulse[i]
+            n = sum(1 for x in p.creatures if x.card.exile_play_treasure and not x.dead)
+            if n and e is not None:
+                artifact_tokens(p, "treasure", n, p.now, e)
+                e["events"].append(i18n.t("{p}: Pact Boon – Treasure ({card_name} aus dem Exil)", p=i18n.t(p.name),
+                                          card_name=card.name))
+            elif n:
+                p.treasures += n
             return
 
 
@@ -10791,7 +10951,7 @@ def take_turn(me, opp, step, rnd, skip_draw):
     if land is not None:
         me.hand.remove(land)
         if land in im_map:  # Land aus dem Exil (Blazing Crescendo)
-            _take_impulse(me, im_map[land])
+            _take_impulse(me, im_map[land], e)
             land = im_map[land]
         if land in gy_lands:
             me.graveyard.remove(gy_lands[land])
@@ -10991,7 +11151,7 @@ def take_turn(me, opp, step, rnd, skip_draw):
     if im_map:  # gewirkte Karten aus dem Exil verlassen es, die anderen bleiben dort
         for c in chosen:
             if c in im_map:
-                _take_impulse(me, im_map[c])
+                _take_impulse(me, im_map[c], e)
         me.hand[:] = [c for c in me.hand if c not in im_map]
         chosen = [im_map.get(c, c) for c in chosen]
     if zef_map:  # Zefram Cochrane: das gewirkte Artefakt verlaesst die Bibliothek

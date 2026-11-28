@@ -646,6 +646,13 @@ class Card(NamedTuple):
     filter_any: bool = False  # Land Talon Gates: "{1}, {T}: Add one mana of any color"
     hand_land: tuple = ()  # Land Talon Gates: Kosten von "{4}: Put this card from your hand onto the battlefield"
     etb_phase_out: bool = False  # Land Talon Gates: "When this land enters, up to one target creature phases out"
+    legend_colors_pt: bool = False  # Sisay: +1/+1 je Farbe unter anderen eigenen legendaeren Permanents
+    death_double: bool = False  # Drivnod: Tod-Ausloeser eigener Permanents loesen ein weiteres Mal aus
+    gy_indestructible: tuple = ()  # Drivnod: (Farbe der Phyrexian-Symbole, deren Anzahl, Kreaturenkarten exilieren)
+    end_impulse: int = 0  # Prosper: eigenes Endsegment oberste N Karten ins Exil, bis Ende des naechsten Zugs spielbar
+    exile_play_treasure: bool = False  # Prosper: "Whenever you play a card from exile, create a Treasure token"
+    second_spell_impulse: int = 0  # Stella Lee: zweiter Zauber im Zug -> oberste Karte ins Exil, spielbar
+    stella_copy: bool = False  # Stella Lee: {T}: eigenen Instant/Sorcery kopieren, ab drei Zaubern in diesem Zug
 
 
 LANDCYCLE_RE = re.compile(
@@ -1059,7 +1066,8 @@ _SELF = r"(?:~|this creature|it)"
 _ABILITY_SUBJECTS = ((re.compile(rf"^{_SELF} "), "self"),
                      (re.compile(r"^target creature with a \+1/\+1 counter on it "), "target_counter"),
                      (re.compile(r"^target creature(?: you control)? "), "target"),
-                     (re.compile(r"^creatures you control "), "all"))
+                     (re.compile(r"^creatures you control "), "all"),
+                     (re.compile(r"^all creatures "), "every"))  # SDS Kenrith: auch die des Gegners
 _ABILITY_PUMP_RE = re.compile(r"^(?:gets? \+(\d+)/([+-]\d+))?(?:,? and )?(?:gains? ([a-z ,]+?))? until end of turn\.?$")
 _ABILITY_COUNTER_RE = re.compile(r"^put (a|an|one|two|three|\d+) \+1/\+1 counters? on (~|this creature|target creature"
                                  r"(?: you control)?|target nonlegendary creature|each creature you control with a "
@@ -1076,6 +1084,18 @@ _ABILITY_SURVEIL_RE = re.compile(r"^surveil (\d+)\.?$")
 _ABILITY_DOUBLE_RE = re.compile(r"^double the number of \+1/\+1 counters on each creature you control\.?$")
 _ABILITY_RETURN_RE = re.compile(r"^return (another )?target (creature|land|permanent) card from your graveyard to your "
                                 r"hand\.?$")
+# SDS Paket D: Kenrith, Loot, Captain Sisay, Sisay, Weatherlight Captain
+_ABILITY_PLAYER_LIFE_RE = re.compile(r"^target player gains (\d+) life\.?$")
+_ABILITY_PLAYER_DRAW_RE = re.compile(r"^target player draws (a|one|two|three|\d+) cards?\.?$")
+_ABILITY_REANIMATE_RE = re.compile(r"^put target creature card from a graveyard onto the battlefield under its owner's "
+                                   r"control\.?$")
+_ABILITY_DIG_RE = re.compile(r"^look at the top (six|\d+) cards of your library\. you may reveal a creature card with "
+                             r"mana value less than or equal to the number of lands you control from among them and "
+                             r"put it onto the battlefield\. put the rest on the bottom in a random order\.?$")
+_ABILITY_TUTOR_LEGEND_RE = re.compile(r"^search your library for a legendary card, reveal that card, put it into your "
+                                      r"hand, then shuffle\.?$")
+_ABILITY_TUTOR_BF_RE = re.compile(r"^search your library for a legendary permanent card with mana value less than ~'s "
+                                  r"power, put that card onto the battlefield, then shuffle\.?$")
 
 
 def _ability_atoms(body):
@@ -1100,6 +1120,21 @@ def _ability_atoms(body):
         return (("return", m.group(2), "hand", bool(m.group(1))),)
     if _ABILITY_DOUBLE_RE.match(body):  # SDS Bristly Bill
         return (("double", "all"),)
+    m = _ABILITY_PLAYER_LIFE_RE.match(body)
+    if m:  # SDS Kenrith: wir waehlen uns selbst
+        return (("life", int(m.group(1))),)
+    m = _ABILITY_PLAYER_DRAW_RE.match(body)
+    if m:
+        return (("draw", _count(m.group(1))),)
+    if _ABILITY_REANIMATE_RE.match(body):  # SDS Kenrith: nur eigene Kreaturenkarten lohnen
+        return (("reanimate_gy",),)
+    m = _ABILITY_DIG_RE.match(body)
+    if m:  # SDS Loot
+        return (("dig_creature", _NUM_WORDS.get(m.group(1)) or int(m.group(1))),)
+    if _ABILITY_TUTOR_LEGEND_RE.match(body):  # SDS Captain Sisay
+        return (("tutor_hand", "legendary"),)
+    if _ABILITY_TUTOR_BF_RE.match(body):  # SDS Sisay, Weatherlight Captain
+        return (("tutor_bf", "legendary_lt_power"),)
     if body.startswith("create "):
         first, _, rest = body.partition(". ")
         tokens = _tokens_in(first if first.endswith(".") else first + ".")
@@ -1128,7 +1163,7 @@ def _ability_atoms(body):
             atoms.append(("pump", int(m.group(1)), int(m.group(2)), scope))
         if m.group(3):
             kws = tuple(k.strip() for k in re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(3)) if k.strip())
-            if not all(k in COMBAT_KEYWORDS for k in kws):
+            if not all(k in GRANTABLE for k in kws):  # Haste wirkt ueber can_attack (SDS Kenrith)
                 return None
             atoms.append(("grant", kws, scope))
         return tuple(atoms)
@@ -2723,6 +2758,20 @@ _SDS_RES = {
                                 r"unless they sacrifice a creature of their choice\.$"),
     "god": re.compile(r"^as long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? "
                       r"is less than (one|two|three|four|five|six|seven|eight|\d+), ~ isn't a creature\.$"),
+    # Paket D
+    "legend_colors_pt": re.compile(r"^~ gets \+1/\+1 for each color among other legendary permanents you control\.$"),
+    "death_double": re.compile(r"^if a creature dying causes a triggered ability of a permanent you control to "
+                               r"trigger, that ability triggers an additional time\.$"),
+    "gy_indestructible": re.compile(r"^((?:\{([wubrg])/p\})+), exile (two|three|four|\d+) creature cards from your "
+                                    r"graveyard: put an indestructible counter on ~\.$"),
+    "end_impulse": re.compile(r"^(?:[a-z ]+ — )?at the beginning of your end step, exile the top card of your library\. "
+                              r"until the end of your next turn, you may play that card\.$"),
+    "exile_play_treasure": re.compile(r"^(?:[a-z ]+ — )?whenever you play a card from exile, create a treasure "
+                                      r"token\.$"),
+    "second_spell_impulse": re.compile(r"^whenever you cast your second spell each turn, exile the top card of your "
+                                       r"library\. until the end of your next turn, you may play that card\.$"),
+    "stella_copy": re.compile(r"^\{t\}: copy target instant or sorcery spell you control\. you may choose new targets "
+                              r"for the copy\. activate only if you've cast three or more spells this turn\.$"),
 }
 _GOD_COUNT = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 
@@ -2753,6 +2802,16 @@ def sds_traits(card, type_line):
             modal = False
         if res["sweep_draw"].match(low):
             out["sweep_draw"] = True
+        for key in ("legend_colors_pt", "death_double", "exile_play_treasure", "stella_copy"):
+            if res[key].match(low):
+                out[key] = True
+        for key in ("end_impulse", "second_spell_impulse"):
+            if res[key].match(low):
+                out[key] = 1
+        m = res["gy_indestructible"].match(low)
+        if m:  # Drivnod: Phyrexian-Mana zahlt battle.drivnod_counter mit Farbe oder 2 Leben
+            out["gy_indestructible"] = (m.group(2).upper(), m.group(1).count("{"),
+                                        _NUM_WORDS.get(m.group(3)) or int(m.group(3)))
         m = res["god"].match(low)
         if m:
             names = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}

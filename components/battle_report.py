@@ -708,6 +708,20 @@ RULES = [
     "ermöglicht (auch im Goldfish). Beim Betreten phast die gefährlichste gegnerische Kreatur aus (bis zum "
     "nächsten Untap ihres Kontrolleurs, 702.26a); mit 4 offenem Mana kommt Gates am Ende des gegnerischen Zugs aus "
     "der Hand aufs Feld (kein Landdrop), die Kreatur fehlt dann in unserem ganzen Zug.",
+    "SDS-Fähigkeiten: Kenrith gibt für {R} allen Kreaturen Trample und Haste, wenn dadurch vor dem Angriff mehr "
+    "Schaden durchkommt (z. B. eine neue Kreatur angreifen kann) oder im Kampf ein Angreifer mehr Schaden macht; "
+    "Ziehen ({3}{U}), 5 Leben ({2}{W}) und Reanimieren ({4}{B}, nur eigene Kreaturenkarten – eine fremde käme unter "
+    "die Kontrolle ihres Besitzers) mit offenem Mana am Ende des gegnerischen Zugs, Reanimieren zuerst. Loot holt "
+    "am Ende des gegnerischen Zugs aus den obersten sechs Karten die teuerste Kreatur mit Manawert höchstens Länder "
+    "aufs Feld, der Rest kommt zufällig unter die Bibliothek. Captain Sisay sucht am Ende des gegnerischen Zugs die "
+    "teuerste legendäre Karte, die bald bezahlbar ist; Sisay, Weatherlight Captain hat +1/+1 je Farbe unter den "
+    "anderen eigenen legendären Permanents und holt für {W}{U}{B}{R}{G} ein legendäres Permanent mit Manawert unter "
+    "ihrer Power aufs Feld. Drivnod: Tod-Auslöser eigener Permanents lösen zweimal aus (auch wenn Drivnod im selben "
+    "Moment stirbt, 603.10a); die Indestructible-Marke kauft er, sobald drei Kreaturenkarten im Friedhof liegen "
+    "(die schwächsten), {B/P} mit freiem {B}, sonst mit 2 Leben, solange mindestens 10 Leben bleiben. Prosper "
+    "exiliert im eigenen Endsegment die oberste Karte, sie ist bis zum Ende des nächsten eigenen Zugs spielbar; "
+    "jede aus dem Exil gespielte Karte bringt ein Treasure. Stella Lee: beim zweiten Zauber im Zug ebenso die "
+    "oberste Karte ins Exil; ab dem dritten Zauber kopiert sie mit {T} einen lohnenden Instant oder Sorcery.",
     "Noch nicht im Kampf: weitere Auslöser und Fähigkeiten (siehe Modell-Abdeckung). Solche Karten werden gewirkt, "
     "wirken aber nur mit den schon modellierten Effekten.",
 ]
