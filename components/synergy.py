@@ -290,6 +290,8 @@ NEUTRAL = (
     "untap_legendary", "fear_legendary", "tower_sac_mana", "filter_any", "hand_land", "etb_phase_out",  # SDS Paket C
     "legend_colors_pt", "death_double", "gy_indestructible", "end_impulse", "exile_play_treasure",  # SDS Paket D
     "second_spell_impulse", "stella_copy",
+    "riku_modal", "attack_double", "alt_sac_white", "galina_steal", "landwalk", "thada_steal",  # SDS Paket E
+    "opp_mill_double",
     # SOS Paket J
     "face_copy", "end_sacrifice_pw",  # FRA Face Yourself
     "is_token", "sac_mana", "opp_spell_tax", "extra_cost", "hexproof_until_damage", "alt_draws",

@@ -722,6 +722,17 @@ RULES = [
     "exiliert im eigenen Endsegment die oberste Karte, sie ist bis zum Ende des nächsten eigenen Zugs spielbar; "
     "jede aus dem Exil gespielte Karte bringt ein Treasure. Stella Lee: beim zweiten Zauber im Zug ebenso die "
     "oberste Karte ins Exil; ab dem dritten Zauber kopiert sie mit {T} einen lohnenden Instant oder Sorcery.",
+    "SDS Paket E: Riku gibt bei jedem eigenen modalen Zauber so viele Modi wie der Zauber gewählte: zuerst einen "
+    "1/1-Bird mit Flying, dann eine Marke und Trample für Riku, dann die oberste Karte ins Exil (bis zum Ende des "
+    "nächsten eigenen Zugs spielbar). Isshin: die modellierten Angriffs-Auslöser eigener Permanents lösen zweimal "
+    "aus (Pumps, Tappen, Gesamtstärke, Discover, Schaden beim Angriff, Empower). Flare of Fortitude wird wie The "
+    "Needs of the Many gegen einen tödlichen Angriff und gegen Massenremoval mit mindestens zwei Opfern gewirkt; "
+    "ohne Mana opfert sie die schwächste eigene weiße Nicht-Token-Kreatur (alternative Kosten, 118.9). Empress "
+    "Galina übernimmt sobald möglich (eigene Main Phase vor dem Angriff, Ende des gegnerischen Zugs) die "
+    "gefährlichste legendäre Kreatur des Gegners ohne Hexproof, die bei uns erst im nächsten Zug angreifen darf. "
+    "Thada Adel: Islandwalk (702.14); trifft sie den Spieler, kommt das teuerste bezahlbare Artefakt aus seiner "
+    "Bibliothek ins Exil und wird in Main 2 gewirkt, wenn das Mana reicht. Bruvac: Gegner millen doppelt so viele "
+    "Karten.",
     "Noch nicht im Kampf: weitere Auslöser und Fähigkeiten (siehe Modell-Abdeckung). Solche Karten werden gewirkt, "
     "wirken aber nur mit den schon modellierten Effekten.",
 ]

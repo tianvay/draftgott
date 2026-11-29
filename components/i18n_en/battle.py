@@ -407,6 +407,12 @@ EN = {
     "{p}: Pact Boon – Treasure ({card_name} aus dem Exil)": "{p}: Pact Boon – Treasure ({card_name} from exile)",
     "{me}: {c_card_name} – {top_name} ins Exil (spielbar)": "{me}: {c_card_name} – {top_name} into exile (playable)",
     "{p}: {c_card_name} – {top_name} ins Exil (spielbar)": "{p}: {c_card_name} – {top_name} into exile (playable)",
+    # SDS Paket E
+    "{p}: {riku} – {x} Modi": "{p}: {riku} – {x} modes",
+    "{p}: {card_name}": "{p}: {card_name}",
+    "{p}: {g} übernimmt {pick}": "{p}: {g} gains control of {pick}",
+    "{me}: {a_card_name} exiliert {pick_name} aus der Bibliothek von {opp}":
+        "{me}: {a_card_name} exiles {pick_name} from the library of {opp}",
     # Namen der Spieler im Protokoll
     "Wir": "We",
     "Gegner": "Opponent",

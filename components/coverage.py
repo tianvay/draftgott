@@ -134,6 +134,11 @@ ON_PURPOSE = {
     "Sphinx's Approach": re.compile(r"exile this spell and four cards named sphinx's approach"),  # Ziehen modelliert
     "Winter, Team Player": re.compile(r"^convoke$"),  # FRA abgeschlossen: nicht vollstaendig modelliert
     "Tam, the Possibility": re.compile(r"proliferate x times"),
+    # SDS Paket E (2026-11-29): Sen Triplets sperrt den Gegner und wirkt Karten aus seiner Hand (zu viele Stellen im
+    # Kampfmodell), Arcum Dagsson ist eine Artefakt-Kombo (der Gegner bekaeme ein freies Artefakt)
+    "Sen Triplets": re.compile(r"^at the beginning of your upkeep, choose target opponent\. this turn, that player "
+                               r"can't cast spells"),
+    "Arcum Dagsson": re.compile(r"^\{t\}: target artifact creature's controller sacrifices it\."),
     "Extrapolate the Impossible": re.compile(r"from outside the game"),
     # TRK: seit 2026-11-06 alle Zeilen modelliert (Restpaket, Nutzer)
 }

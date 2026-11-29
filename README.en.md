@@ -811,8 +811,10 @@ full log. The rules of the battle model are described in detail at the end of th
   Kenrith (haste and trample before attacking, drawing, life, and reanimating at the end of the opponent's turn),
   Loot, Captain Sisay, and Sisay, Weatherlight Captain (searching for legendary cards), Drivnod (death triggers
   twice, indestructible counter), Prosper and Stella Lee (cards playable from exile, Treasure, a copy from the third
-  spell on). Still open: Riku, Isshin, Flare of Fortitude, Sen Triplets, Empress Galina, Thada Adel, Arcum Dagsson,
-  Bruvac.
+  spell on), Riku (Bird, counter, exile on modal spells), Isshin (attack triggers twice), Flare of Fortitude (like
+  The Needs of the Many, also for a white creature), Empress Galina (takes legendary creatures), Thada Adel
+  (islandwalk, an artifact from the opponent's library), and Bruvac (opponents mill twice as many). Deliberately not
+  modeled: Sen Triplets and Arcum Dagsson.
 - Beginning of combat and modes (TRK): D-7 Battle Cruiser, L'Rell, Captain James T. Kirk, Kobayashi Maru Scenario (only shortly
   before winning), Captain Benjamin Sisko (without the five-color ability), The Naked Time.
 - Sacrifice and graveyard (TRK): Gowron, Kirk, Commanding Officer, Dahar Master, Targ Wrangler, Dr. McCoy, Bones McCoy,

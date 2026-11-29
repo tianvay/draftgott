@@ -35,6 +35,7 @@ from components.landadvice import colors_of_alts
 LIFE = 20
 LOTUS = token_card("Lotus")  # Kwia Vigorbloom: {T}, Sacrifice: drei Mana einer Farbe
 DRAGON = token_card("Dragon", True, 5, 5, False, kw=("flying",), types=("dragon",))  # Draconic Visitor
+BIRD = token_card("Bird", True, 1, 1, False, kw=("flying",), types=("bird",))  # SDS Riku of Many Paths
 CYCLE_TURNS = 3  # eigener Zug: fehlt bis Runde 3 ein Land fuer den Landdrop, wird sofort gecycelt
 CYCLE_CAP = 6    # Ende des gegnerischen Zugs: nur cyceln, solange Laender auf Feld und Hand unter 6 liegen
 
@@ -457,6 +458,9 @@ def can_block(blocker, attacker):
             or "cant_block_turn" in blocker.extra:  # La'An: "can't block this turn"
         return False
     if attacker.card.evade_artifact and blocker.card.is_artifact:  # Species 8472
+        return False
+    walk = attacker.card.landwalk  # 702.14c: unblockbar, solange der Verteidiger ein Land dieses Typs hat (Thada Adel)
+    if walk and blocker.ctl is not None and any(walk in land.land_types for land in blocker.ctl.lands):
         return False
     if attacker.card.evade_power and blocker.power <= attacker.card.evade_power:  # Cold-Blooded Crew
         return False
@@ -1421,6 +1425,9 @@ def _jace_add(p, n, e=None):
 
 
 def _mill(p, n, e=None, source=""):
+    foe = getattr(p, "opponent", None)
+    if foe is not None:  # SDS Bruvac: Gegner millen doppelt so viele (614.1a, mehrere Bruvacs verdoppeln jeweils)
+        n *= 2 ** sum(1 for c in foe.creatures if c.card.opp_mill_double and not c.dead)
     milled = p.library[:n]
     del p.library[:n]
     p.graveyard.extend(milled)
@@ -3340,6 +3347,7 @@ def on_cast(p, card, step, e):
         e["events"].append(i18n.t("{p}: {card_name} – Kopie", p=i18n.t(p.name), card_name=card.name))
     if card.choices and card.is_instant_sorcery:  # 700.2a: Modi beim Wirken gewaehlt (Permanents: card_effects)
         face_dilemma(p, step, e)
+        riku_modes(p, card, step, e)
     if not card.is_creature:
         mission_trigger(p, "noncreature_cast", step, e)
     if card.is_enchantment:  # Dathon: ziehen, bei einer Saga 2 Schaden an jedem Gegner
@@ -3487,6 +3495,26 @@ def cast_triggers(p, card, step, e):
             atoms = tuple(("team_pump", converge_colors(p, card), 0) if a[0] == "converge_team_pump" else a
                           for a in atoms)  # SOS Magmablood Archaic: +1/+0 je Farbe des Zaubers
             cast_effects(p, src, source, atoms, step, e)
+
+
+def riku_modes(p, card, step, e):
+    """SDS Riku of Many Paths: eigener modaler Zauber - bis zu X Modi, X = Zahl der gewaehlten Modi des Zaubers (wie
+    choose_modes). Reihenfolge: Bird-Token, Marke und Trample fuer Riku, oberste Karte ins Exil (bis Ende des naechsten
+    eigenen Zugs spielbar)."""
+    n, subs = card.choices
+    if card.modes_all_empty_hand and not p.hand:
+        n = len(subs)
+    x = min(n, len(subs))
+    for riku in [c for c in p.creatures if c.card.riku_modal and not c.dead]:
+        if x >= 1:
+            make_tokens(p, [(1, BIRD)], step, e, p.opponent, riku.card.name)
+        if x >= 2:
+            riku.bonus += 1
+            riku.extra.add("trample")
+        if x >= 3 and p.library:
+            top = p.library.pop(0)
+            p.impulse.append((top, p.own_turns + 1))
+        e["events"].append(i18n.t("{p}: {riku} – {x} Modi", p=i18n.t(p.name), riku=riku.card.name, x=min(x, 3)))
 
 
 def face_dilemma(p, step, e):
@@ -6334,6 +6362,11 @@ def lwaxana_holds(p, lw):
     return False
 
 
+def attack_repeat(p):
+    """SDS Isshin: wie oft Angriffs-Ausloeser eigener Permanents ausloesen (je Isshin einmal mehr)."""
+    return 1 + sum(1 for c in p.creatures if c.card.attack_double and not c.dead)
+
+
 def echo_times(p, c):
     """Wie oft die Angriffs- und Kampfschaden-Ausloeser von c ausloesen (Lwaxana Troi getappt: zweimal)."""
     if not c.echo:
@@ -8765,20 +8798,35 @@ def _combat_flash_removal(card):
 def needs_cast(p, e, step, doomed=()):
     """The Needs of the Many (Nutzer 2026-11-04: gegen Lethal und Massenremoval): die schwaechste Kreatur opfern (eine,
     die ohnehin stirbt, Token zuerst), dann Hexproof und Indestructible fuer das Team, kein Schaden an uns; Exil."""
-    card = next((c for c in p.hand if c.needs_many and affordable(p, c)), None)
     alive = [c for c in p.creatures if not c.dead]
+    white = [c for c in alive if not c.card.is_token and "W" in colors_of_alts(c.card.alts)]
+    card = next((c for c in p.hand if c.needs_many and (affordable(p, c) or (c.alt_sac_white and white))), None)
     if card is None or not alive:
         return False
-    pool = [c for c in doomed if any(c is x for x in alive)] or alive
-    fodder = min(pool, key=lambda c: (not c.card.is_token, _value(c)))
-    _cast_from_open(p, card)
-    fodder.dead = True
+    fodder = None
+    if card.sac_creature_cost:  # The Needs of the Many: Zusatzkosten
+        pool = [c for c in doomed if any(c is x for x in alive)] or alive
+        fodder = min(pool, key=lambda c: (not c.card.is_token, _value(c)))
+    if affordable(p, card):
+        _cast_from_open(p, card)
+    else:  # SDS Flare of Fortitude: alternative Kosten (118.9), die schwaechste weisse Nicht-Token-Kreatur
+        pool = [c for c in doomed if any(c is x for x in white)] or white
+        fodder = min(pool, key=_value)
+    if fodder is not None:
+        fodder.dead = True
     for c in p.creatures:
         if not c.dead:
             c.extra |= {"hexproof", "indestructible"}
     p.prevent_turn = p.now
     on_cast(p, card, step, e)
-    e["events"].append(i18n.t("{p}: {card_name} (opfert {fodder_card_name})", p=i18n.t(p.name), card_name=card.name, fodder_card_name=fodder.card.name))
+    if fodder is not None:
+        e["events"].append(i18n.t("{p}: {card_name} (opfert {fodder_card_name})", p=i18n.t(p.name), card_name=card.name, fodder_card_name=fodder.card.name))
+    else:
+        e["events"].append(i18n.t("{p}: {card_name}", p=i18n.t(p.name), card_name=card.name))
+    if card in p.hand:  # alternative Kosten: nicht ueber _cast_from_open
+        p.hand.remove(card)
+    if not card.sac_creature_cost:  # Flare in den Friedhof (The Needs of the Many wird exiliert)
+        p.graveyard.append(card)
     bury((p,), e)
     return True
 
@@ -9050,6 +9098,7 @@ def end_step_instants(dfn, act, e, step):
     end_step_cycling(dfn, e)
     lasting_abilities(dfn, act, step, e, own_turn=False, mode="rest")
     drivnod_counter(dfn, e)
+    galina_steal(dfn, act, step, e)
     tap_artifact_abilities(dfn, e)
     draw_abilities(dfn, e)
     gy_draws(dfn, e)
@@ -9415,6 +9464,29 @@ def sds_d_effect(p, src, atom, e):
     return False
 
 
+def galina_steal(p, opp, step, e):
+    """SDS Empress Galina: {U}{U}, {T}: die gefaehrlichste legendaere Kreatur des Gegners (kein Hexproof, Ward nur, wenn
+    wir zahlen) wechselt dauerhaft zu uns - sobald es geht (eigene Main Phase vor dem Angriff, Ende des gegnerischen
+    Zugs). Sie ist bei uns neu (302.6: Angriff erst, wenn wir sie seit Beginn unseres Zugs kontrollieren)."""
+    if opp is None:
+        return
+    for g in [c for c in p.creatures if c.card.galina_steal and tap_ready(p, c)]:
+        cands = [c for c in opp.creatures if not c.dead and c.card.legendary and not hexproof(c) and ward_ok(p, c)
+                 and legend_ok(p, c.card)]
+        if not cands or not _payable(p, g.card.galina_steal):
+            return
+        pick = max(cands, key=danger)
+        if not pay_ward(p, pick, e):
+            continue
+        _pay_open(p, g.card.galina_steal)
+        g.tapped = True
+        opp.creatures.remove(pick)
+        pick.owner = pick.owner or opp
+        pick.ctl, pick.gy, pick.entered = p, p.graveyard, step
+        p.creatures.append(pick)
+        e["events"].append(i18n.t("{p}: {g} übernimmt {pick}", p=i18n.t(p.name), g=g.card.name, pick=pick.card.name))
+
+
 def drivnod_counter(p, e):
     """SDS Drivnod: "{B/P}{B/P}, Exile three creature cards from your graveyard: Put an indestructible counter on
     Drivnod" - sobald es geht (eigene Main Phase vor dem Angriff, Ende des gegnerischen Zugs); jedes Phyrexian-Symbol
@@ -9629,6 +9701,7 @@ def pre_attack_abilities(me, opp, step, e):
     dadurch mehr Schaden durchkommt (bei Lethal auch mit Mana fuer Instants und Treasure, sonst mit freiem Mana)."""
     lasting_abilities(me, opp, step, e, own_turn=True, mode="free")
     drivnod_counter(me, e)
+    galina_steal(me, opp, step, e)
     _surveil_to_attack(me, opp, step, e)
     for _round in range(10):
         base = _attack_value(me, opp, step)
@@ -11303,17 +11376,19 @@ def take_turn(me, opp, step, rnd, skip_draw):
     if peace:  # Peace in Our Time: gezogen, kein Angriff
         attackers = []
     me.kira_join = [] if attackers else None
+    twice = attack_repeat(me)  # SDS Isshin
     if attackers:
-        attack_planets(me, opp, step, e)
-        cube_attack(me, opp, attackers, step, e)
-        attack_choice_triggers(me, opp, attackers, step, e)
+        for _rep in range(twice):
+            attack_planets(me, opp, step, e)
+            cube_attack(me, opp, attackers, step, e)
+            attack_choice_triggers(me, opp, attackers, step, e)
     for a in attackers:
         if not (a.has("vigilance") or (art_vigilance and a.card.is_artifact)):
             a.tapped = True
         for ef in recurring_effects(a.card):  # Angriffs-Ausloeser (Empower)
             if ef[1] == "trigger" and ef[3] == "attack" and any(pc == a.card for pc, _t in me.jace_perms):
                 n = sum(1 for c in me.creatures if not c.dead) if ef[7] else ef[2]  # X = eigene Kreaturen
-                _jace_add(me, n, e)
+                _jace_add(me, n * twice, e)
     free_blockers = [b for b in opp.creatures if not b.tapped and not b.dead]
     at_pw = choose_walker_attackers(attackers, opp, free_blockers)
     for a, w in at_pw:
@@ -11354,14 +11429,16 @@ def take_turn(me, opp, step, rnd, skip_draw):
                 if me.discards_turn:
                     alone.bonus += me.discards_turn
                 e["events"].append(i18n.t("{me}: {c_card_name} – {alone_card_name} greift allein an", me=i18n.t(me.name), c_card_name=c.card.name, alone_card_name=alone.card.name))
-    attack_keywords(me, attackers, alone, e)
-    attack_taps(me, opp, attackers, e)
-    attack_power_triggers(me, opp, attackers, step, e)
-    attack_flow(me, opp, attackers, step, e)
+    for _rep in range(twice):
+        attack_keywords(me, attackers, alone, e)
+        attack_taps(me, opp, attackers, e)
+        attack_power_triggers(me, opp, attackers, step, e)
+        attack_flow(me, opp, attackers, step, e)
     for a in [a for a in attackers if a.card.discover]:  # U.S.S. Discovery
-        for _rep in range(echo_times(me, a)):
+        for _rep in range(echo_times(me, a) + twice - 1):
             discover(me, opp, a.card.discover, step, e)
-    sos_attack(me, attackers, e)
+    for _rep in range(twice):
+        sos_attack(me, attackers, e)
     for a in attackers:  # Angriffs-Ausloeser der Kreatur selbst
         a.attacked = step
         if a.card.prepare_on:
@@ -11381,7 +11458,7 @@ def take_turn(me, opp, step, rnd, skip_draw):
                 kw = "deathtouch" if tough else "trample"
                 a.extra.add(kw)
                 e["events"].append(i18n.t("{me}: {a_card_name} – {g_name}: {kw}", me=i18n.t(me.name), a_card_name=a.card.name, g_name=g.name, kw=kw))
-        for _rep in range(echo_times(me, a)):  # Lwaxana Troi: Ausloeser der Kreatur doppelt
+        for _rep in range(echo_times(me, a) + twice - 1):  # Lwaxana Troi, Isshin: Ausloeser der Kreatur doppelt
             if a.card.attack_loot:  # Sphinx of False Conclusions: ziehen, dann abwerfen
                 _draw(me)
                 gone = choose_discard(me)
@@ -11405,10 +11482,10 @@ def take_turn(me, opp, step, rnd, skip_draw):
                 if pick is not None:
                     opp.graveyard.remove(pick)
                     e["events"].append(i18n.t("{me}: {a_card_name} exiliert {pick_name} aus dem Friedhof von {opp}", me=i18n.t(me.name), a_card_name=a.card.name, pick_name=pick.name, opp=i18n.t(opp.name)))
-    ping = sum(c.card.attack_ping for c in me.creatures if not c.dead) * len(attackers)
+    ping = sum(c.card.attack_ping for c in me.creatures if not c.dead) * len(attackers) * twice
     if ping:  # "Whenever a creature you control attacks, that creature deals 1 damage to each opponent"
         for a in attackers:  # je Angreifer ein Schadensereignis
-            for _ in range(sum(c.card.attack_ping for c in me.creatures if not c.dead)):
+            for _ in range(sum(c.card.attack_ping for c in me.creatures if not c.dead) * twice):
                 deal_noncombat(me, opp, 1, e)
         e["events"].append(i18n.t("{me}: {ping} Schaden durch Angriffs-Auslöser", me=i18n.t(me.name), ping=ping))
     if me.kira_join:  # Kira Nerys: angreifend ins Spiel gekommen
@@ -11463,6 +11540,18 @@ def take_turn(me, opp, step, rnd, skip_draw):
         if a.light == step and res["to_player"].get(id(a)):  # The Inner Light II: so viele, wie Schaden
             _draw(me, res["to_player"][id(a)])
             e["events"].append(i18n.t("{me}: The Inner Light – zieht {x2}", me=i18n.t(me.name), x2=res['to_player'][id(a)]))
+        if a.card.thada_steal and res["to_player"].get(id(a)):  # SDS Thada Adel: in Main 2 spielbar
+            for _rep in range(echo_times(me, a)):
+                arts = [c for c in opp.library if c.is_artifact]
+                if arts:
+                    pick = max(arts, key=lambda c: (c.mv <= len(me.lands), c.mv, c.name))
+                    opp.library.remove(pick)
+                    random.shuffle(opp.library)
+                    me.impulse.append((pick, me.own_turns))
+                    me.combat_impulse.append(pick)
+                    e["events"].append(i18n.t("{me}: {a_card_name} exiliert {pick_name} aus der Bibliothek von {opp}",
+                                              me=i18n.t(me.name), a_card_name=a.card.name, pick_name=pick.name,
+                                              opp=i18n.t(opp.name)))
         if a.card.combat_land_return and res["to_player"].get(id(a)):  # Carnivorous Cultivator
             lands = gy_candidates(me, "land")
             if lands:

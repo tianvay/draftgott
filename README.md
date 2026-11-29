@@ -836,8 +836,11 @@ vollständigen Protokoll aufklappt. Die Regeln des Kampfmodells stehen ausführl
   (Filter auch im Goldfish, Phasing beim Betreten, aus der Hand am Ende des gegnerischen Zugs), Kenrith (Haste und
   Trample vor dem Angriff, Ziehen, Leben und Reanimieren am Ende des gegnerischen Zugs), Loot, Captain Sisay und
   Sisay, Weatherlight Captain (Suchen nach legendären Karten), Drivnod (Tod-Auslöser doppelt, Indestructible-Marke),
-  Prosper und Stella Lee (Karten aus dem Exil spielbar, Treasure, Kopie ab dem dritten Zauber). Noch offen: Riku,
-  Isshin, Flare of Fortitude, Sen Triplets, Empress Galina, Thada Adel, Arcum Dagsson, Bruvac.
+  Prosper und Stella Lee (Karten aus dem Exil spielbar, Treasure, Kopie ab dem dritten Zauber), Riku (Bird, Marke,
+  Exil bei modalen Zaubern), Isshin (Angriffs-Auslöser doppelt), Flare of Fortitude (wie The Needs of the Many, auch
+  für eine weiße Kreatur), Empress Galina (übernimmt legendäre Kreaturen), Thada Adel (Islandwalk, Artefakt aus der
+  Bibliothek des Gegners) und Bruvac (Gegner millen doppelt). Bewusst nicht modelliert: Sen Triplets und Arcum
+  Dagsson.
 - Kampfbeginn und Modi (TRK): D-7 Battle Cruiser, L'Rell, Captain James T. Kirk, Kobayashi Maru Scenario (nur kurz
   vor dem Sieg), Captain Benjamin Sisko (ohne die Fünffarben-Fähigkeit), The Naked Time.
 - Opfern und Friedhof (TRK): Gowron, Kirk, Commanding Officer, Dahar Master, Targ Wrangler, Dr. McCoy, Bones McCoy,

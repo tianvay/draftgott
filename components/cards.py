@@ -653,6 +653,13 @@ class Card(NamedTuple):
     exile_play_treasure: bool = False  # Prosper: "Whenever you play a card from exile, create a Treasure token"
     second_spell_impulse: int = 0  # Stella Lee: zweiter Zauber im Zug -> oberste Karte ins Exil, spielbar
     stella_copy: bool = False  # Stella Lee: {T}: eigenen Instant/Sorcery kopieren, ab drei Zaubern in diesem Zug
+    riku_modal: bool = False  # Riku: eigener modaler Zauber -> bis zu X von Exil/Marke+Trample/Bird-Token
+    attack_double: bool = False  # Isshin: Angriffs-Ausloeser eigener Permanents loesen ein weiteres Mal aus
+    alt_sac_white: bool = False  # Flare of Fortitude: statt Mana eine eigene weisse Nicht-Token-Kreatur opfern
+    galina_steal: tuple = ()  # Empress Galina: Kosten von "{U}{U}, {T}: Gain control of target legendary permanent"
+    landwalk: str = ""  # Landwalk (702.14): Landtyp, z. B. "island" (Thada Adel)
+    thada_steal: bool = False  # Thada Adel: Kampfschaden am Spieler -> Artefakt aus seiner Bibliothek, in diesem Zug spielbar
+    opp_mill_double: bool = False  # Bruvac: Gegner millen doppelt so viele Karten
 
 
 LANDCYCLE_RE = re.compile(
@@ -2772,6 +2779,22 @@ _SDS_RES = {
                                        r"library\. until the end of your next turn, you may play that card\.$"),
     "stella_copy": re.compile(r"^\{t\}: copy target instant or sorcery spell you control\. you may choose new targets "
                               r"for the copy\. activate only if you've cast three or more spells this turn\.$"),
+    # Paket E
+    "riku_modal": re.compile(r"^whenever you cast a modal spell, choose up to x, where x is the number of times you "
+                             r"chose a mode for that spell —$"),
+    "attack_double": re.compile(r"^if a creature attacking causes a triggered ability of a permanent you control to "
+                                r"trigger, that ability triggers an additional time\.$"),
+    "alt_sac_white": re.compile(r"^you may sacrifice a nontoken white creature rather than pay this spell's mana "
+                                r"cost\.$"),
+    "flare_effect": re.compile(r"^until end of turn, your life total can't change, and permanents you control gain "
+                               r"hexproof and indestructible\.$"),
+    "galina_steal": re.compile(r"^(\{u\}\{u\}), \{t\}: gain control of target legendary permanent\.$"),
+    "landwalk": re.compile(r"^(island|swamp|forest|mountain|plains)walk$"),
+    "thada_steal": re.compile(r"^whenever ~ deals combat damage to a player, search that player's library for an "
+                              r"artifact card and exile it\. then that player shuffles\. until end of turn, you may play "
+                              r"that card\.$"),
+    "opp_mill_double": re.compile(r"^if an opponent would mill one or more cards, they mill twice that many cards "
+                                  r"instead\.$"),
 }
 _GOD_COUNT = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 
@@ -2808,6 +2831,19 @@ def sds_traits(card, type_line):
         for key in ("end_impulse", "second_spell_impulse"):
             if res[key].match(low):
                 out[key] = 1
+        for key in ("attack_double", "alt_sac_white", "thada_steal", "opp_mill_double"):
+            if res[key].match(low):
+                out[key] = True
+        if res["riku_modal"].match(low):  # die drei Modi stehen fest auf der Karte
+            out["riku_modal"] = True
+        if res["flare_effect"].match(low):  # wie The Needs of the Many (Schaden an uns verhindert)
+            out["needs_many"] = True
+        m = res["galina_steal"].match(low)
+        if m:
+            out["galina_steal"] = cost_alternatives(m.group(1).upper())
+        m = res["landwalk"].match(low)
+        if m:
+            out["landwalk"] = m.group(1)
         m = res["gy_indestructible"].match(low)
         if m:  # Drivnod: Phyrexian-Mana zahlt battle.drivnod_counter mit Farbe oder 2 Leben
             out["gy_indestructible"] = (m.group(2).upper(), m.group(1).count("{"),
