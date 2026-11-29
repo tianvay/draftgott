@@ -139,6 +139,11 @@ ON_PURPOSE = {
     "Sen Triplets": re.compile(r"^at the beginning of your upkeep, choose target opponent\. this turn, that player "
                                r"can't cast spells"),
     "Arcum Dagsson": re.compile(r"^\{t\}: target artifact creature's controller sacrifices it\."),
+    # SOS-Todos (2026-11-29): Great Hall als Kreatur ({5}, Manland) und Petrified Hamlet (Faehigkeiten von Laendern
+    # eines Namens sperren - im Kampfmodell nutzen Laender kaum Faehigkeiten)
+    "Great Hall of the Biblioplex": re.compile(r"^\{5\}: if this land isn't a creature, it becomes a 2/4 wizard"),
+    "Petrified Hamlet": re.compile(r"^(?:when this land enters, choose a land card name|activated abilities of sources "
+                                   r"with the chosen name)"),
     "Extrapolate the Impossible": re.compile(r"from outside the game"),
     # TRK: seit 2026-11-06 alle Zeilen modelliert (Restpaket, Nutzer)
 }

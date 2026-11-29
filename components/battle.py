@@ -1964,6 +1964,18 @@ def prepare_abilities(p, step, e):
             continue
         t.prepared = True
         e["events"].append(i18n.t("{p}: {arena_name} – {t_card_name} wird prepared", p=i18n.t(p.name), arena_name=arena.name, t_card_name=t.card.name))
+    for land in [x for x in p.lands if x.prepare_land]:  # SOS Skycoach Waypoint: wie die Arena
+        cands = [c for c in p.creatures if not c.dead and c.card.prepared and not c.prepared]
+        if not cands or land.land_colors not in p.open:
+            continue
+        p.open.remove(land.land_colors)
+        if not _pay_open(p, land.prepare_land, treasure=False):
+            p.open.append(land.land_colors)
+            continue
+        t = max(cands, key=lambda c: (c.attacked == step, c.card.prepared[1].mv))
+        t.prepared = True
+        e["events"].append(i18n.t("{p}: {arena_name} – {t_card_name} wird prepared", p=i18n.t(p.name),
+                                  arena_name=land.name, t_card_name=t.card.name))
     for codie in [c for c in p.creatures if c.card.codie_prepare and not c.dead and not c.tapped
                   and (c.entered < step or c.has("haste"))]:
         cands = [c for c in p.creatures if not c.dead and c.card.prepared and not c.prepared]
@@ -4155,6 +4167,8 @@ def on_land(me, opp, land, step, e, with_mana=True, untapped=False):
         if ef[1] == "etb":
             _jace_add(me, ef[2], e)
     _jace_on_enter(me, land, step, e)
+    if land.fetch_basic:  # SOS Terramorphic Expanse
+        mana += fetch_basic(me, opp, land, step, e)
     return mana
 
 
@@ -4736,6 +4750,8 @@ def perm_abilities(me, opp, step, e):
         targets = [t for t in noncreature_targets(me, opp, c.card.sac_perm_removal) if t[0] <= 3]
         if not targets:
             continue
+        if c.card.sac_perm_cost and not _pay_open(me, c.card.sac_perm_cost, treasure=False):
+            continue  # SOS Shattered Acolyte: {1}
         target = targets[0][2]
         card = target["trap"] if isinstance(target, dict) else target
         c.dead = True
@@ -8538,7 +8554,8 @@ def main_phase_spells(me, opp):
 
 
 def copies(p):
-    return [c.card.prepared[1] for c in p.creatures if c.prepared and not c.dead]
+    """Wirkbare Prepared-Kopien; Rituale (Seething Song) nur ueber ritual_mana in der Main Phase."""
+    return [c.card.prepared[1] for c in p.creatures if c.prepared and not c.dead and not c.card.prepared[1].ritual_mana]
 
 
 def _cast_from_open(p, card):
@@ -9010,6 +9027,82 @@ def minamo_untap(me, opp, e):
                                   c_card_name=pick.card.name))
 
 
+def ritual_mana(me, spells, pool, has_creature, step, e):
+    """SOS Seething Song als Prepared-Kopie (Blazing Firesinger): nur in der eigenen Main Phase und nur, wenn wir mit dem
+    Ritual-Mana in dieser Runde mehr wirken koennen als ohne. Gibt den Pool zurueck."""
+    for src in [c for c in me.creatures if c.prepared and not c.dead and c.card.prepared[1].ritual_mana]:
+        copy = src.card.prepared[1]
+        rest = pay(list(pool), _alts(me, copy))
+        if rest is None:
+            continue
+        trial = list(rest) + list(copy.ritual_mana)
+        if best_cast_reduced(spells, land_key(trial), has_creature, True)[0] \
+                <= best_cast_reduced(spells, land_key(pool), has_creature, True)[0]:
+            continue
+        src.prepared = False
+        pool = trial
+        me.cast_count += 1
+        e["events"].append(i18n.t("{me}: wirkt {card_name} (Kopie) – {n} Mana", me=i18n.t(me.name), card_name=copy.name,
+                                  n=len(copy.ritual_mana)))
+        on_cast(me, copy, step, e)
+    return pool
+
+
+def hall_mana(me, spells, pool, has_creature, e):
+    """SOS Great Hall of the Biblioplex: frei nur {C}; "{T}, Pay 1 life: any color" nur fuer Instants und Sorceries -
+    je Great Hall wird ihre {C}-Einheit zu jeder Farbe, wenn dadurch mehr Instants/Sorceries wirkbar sind (1 Leben)."""
+    inst = [c for c in spells if getattr(c, "is_instant_sorcery", False)]
+    for _land in [x for x in me.lands if x.hall_instsorc]:
+        if ("C",) not in pool or not inst or me.life <= 1:
+            break
+        trial = list(pool)
+        trial.remove(("C",))
+        trial.append(ANY_COLOR)
+        if best_cast_reduced(inst, land_key(trial), has_creature, True)[0] \
+                <= best_cast_reduced(inst, land_key(pool), has_creature, True)[0]:
+            break
+        pool = trial
+        me.life -= 1
+        e["events"].append(i18n.t("{me}: Great Hall – Mana jeder Farbe (1 Leben)", me=i18n.t(me.name)))
+    return pool
+
+
+def land_surveils(p, e):
+    """SOS-Tri-Laender ("{2}{X}{Y}, {T}: Surveil 1") am Ende des gegnerischen Zugs mit dem uebrigen Mana; das Land
+    selbst muss dafuer noch ungetappt sein (seine Einheit im offenen Mana)."""
+    for land in [x for x in p.lands if x.land_surveil]:
+        unit = tuple(land.land_colors)
+        if unit not in p.open or not p.library:
+            continue
+        rest = list(p.open)
+        rest.remove(unit)
+        left = pay(rest, land.land_surveil)
+        if left is None:
+            continue
+        p.open = left
+        surveil_cards(p, [1], e, land.name)
+
+
+def fetch_basic(me, opp, land, step, e):
+    """SOS Terramorphic Expanse: sofort opfern, ein Basic Land der Farbe, die der Hand am meisten fehlt, getappt aufs
+    Feld (701.23, dann mischen). Gibt das Mana weiterer Landfall-Ausloeser zurueck."""
+    basics = [c for c in me.library if c.is_basic]
+    if not basics or land not in me.lands:
+        return []
+    have = {col for x in me.lands if x is not land for col in x.land_colors}
+    need = Counter(col for c in me.hand if not c.is_land for _g, cols in c.alts[:1] for col, n in cols
+                   for _ in range(n) if col not in have)
+    pick = max(basics, key=lambda b: (sum(need[col] for col in b.land_colors), -basics.index(b)))
+    me.lands.remove(land)
+    me.graveyard.append(land)
+    me.library.remove(pick)
+    random.shuffle(me.library)
+    me.lands.append(pick)
+    e["events"].append(i18n.t("{me}: {land_name} – {pick_name} getappt", me=i18n.t(me.name), land_name=land.name,
+                              pick_name=pick.name))
+    return on_land(me, opp, pick, step, e, with_mana=False)
+
+
 def tower_mana(me, spells, pool, has_creature, e):
     """SDS Phyrexian Tower: statt {C} eine Kreatur opfern fuer {B}{B} - nur einen kleinen Kreatur-Token (Staerke
     hoechstens 1, nicht angreifend), und nur, wenn es in dieser Runde mehr ermoeglicht. Gibt den Pool zurueck."""
@@ -9103,6 +9196,7 @@ def end_step_instants(dfn, act, e, step):
     draw_abilities(dfn, e)
     gy_draws(dfn, e)
     gy_bottom_abilities(dfn, act, e)
+    land_surveils(dfn, e)
     end_step_abilities(dfn, e, step)
     legend_discard_draw(dfn, e)
     twin_activate(dfn, act, step, e, end_step=True)
@@ -9128,6 +9222,24 @@ def _gy_worth(c):
     return (useful, not c.is_land, not c.is_instant_sorcery, c.mv, c.name)
 
 
+_REANIMATORS = ("cauldron_reanimate", "exhaust_reanimate", "infusion_reanimate", "overflow_cast")
+
+
+def gy_hate_pick(opp):
+    """SOS Sundering Archaic: die Karte im Friedhof des Gegners, die er noch nutzen kann (Flashback, Friedhofs-
+    Faehigkeit, aus dem Friedhof wirkbar, Phoenix), die wertvollste zuerst; sonst seine beste Kreaturenkarte, wenn er
+    sichtbar etwas zum Reanimieren auf dem Feld hat. None, wenn nichts lohnt."""
+    useful = [c for c in opp.graveyard if _gy_worth(c)[0]]
+    if useful:
+        return max(useful, key=lambda c: (c.mv, c.name))
+    sources = [c.card for c in opp.creatures if not c.dead] + [x for x in opp.perms if isinstance(x, Card)]
+    if any(getattr(src, f) for src in sources for f in _REANIMATORS):
+        creatures = [c for c in opp.graveyard if c.is_creature]
+        if creatures:
+            return max(creatures, key=lambda c: (c.mv, c.power, c.name))
+    return None
+
+
 def gy_bottom_abilities(p, opp, e):
     """Am Ende des gegnerischen Zugs mit uebrigem Mana: Daniels (sich unter die Bibliothek, Leben) und Cybernetic
     Specialist (die unnuetzeste Friedhofskarte unter die Bibliothek), dieser nur, wenn danach ein eigener Ausloeser
@@ -9138,6 +9250,15 @@ def gy_bottom_abilities(p, opp, e):
             p.library.append(card)
             gain_life(p, card.gy_bottom_life[1])
             e["events"].append(i18n.t("{p}: {card_name} aus dem Friedhof unter die Bibliothek", p=i18n.t(p.name), card_name=card.name))
+    for src in [c for c in p.creatures if c.card.gy_hate_bottom and not c.dead]:  # SOS Sundering Archaic
+        while opp is not None:
+            pick = gy_hate_pick(opp)
+            if pick is None or not _pay_open(p, src.card.gy_hate_bottom, treasure=False):
+                break
+            opp.graveyard.remove(pick)
+            opp.library.append(pick)
+            e["events"].append(i18n.t("{p}: {src_card_name} – {pick_name} von {opp} unter die Bibliothek", p=i18n.t(p.name),
+                                      src_card_name=src.card.name, pick_name=pick.name, opp=i18n.t(opp.name)))
     watchers = [c for c in p.creatures if c.card.gy_leave and not c.dead
                 and not (c.card.gy_leave[2] and c.once.get("gy_leave") == p.now)]
     for src in [c for c in p.creatures if c.card.gy_bottom_ability and not c.dead and not c.tapped]:
@@ -11150,6 +11271,13 @@ def take_turn(me, opp, step, rnd, skip_draw):
             pool_all = better
             e["events"].append(i18n.t("{me}: Talon Gates filtert Mana", me=i18n.t(me.name)))
         pool_all = tower_mana(me, spells, pool_all, has_creature, e)
+        if pool_all != before:
+            _score_, chosen = best_cast_reduced(spells, land_key(pool_all), has_creature, True)
+    if forced is None and (any(x.hall_instsorc for x in me.lands) or any(  # SOS Great Hall, Seething Song
+            c.prepared and not c.dead and c.card.prepared[1].ritual_mana for c in me.creatures)):
+        before = list(pool_all)
+        pool_all = hall_mana(me, spells, pool_all, has_creature, e)
+        pool_all = ritual_mana(me, spells, pool_all, has_creature, step, e)
         if pool_all != before:
             _score_, chosen = best_cast_reduced(spells, land_key(pool_all), has_creature, True)
     if any(c.draws for c in chosen) or enters_prepared(chosen) or any(usable_now(c) for c in chosen):

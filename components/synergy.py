@@ -292,6 +292,8 @@ NEUTRAL = (
     "second_spell_impulse", "stella_copy",
     "riku_modal", "attack_double", "alt_sac_white", "galina_steal", "landwalk", "thada_steal",  # SDS Paket E
     "opp_mill_double",
+    "ritual_mana", "gy_hate_bottom", "sac_perm_cost", "land_surveil", "prepare_land", "fetch_basic",  # SOS-Todos
+    "hall_instsorc",
     # SOS Paket J
     "face_copy", "end_sacrifice_pw",  # FRA Face Yourself
     "is_token", "sac_mana", "opp_spell_tax", "extra_cost", "hexproof_until_damage", "alt_draws",

@@ -407,6 +407,12 @@ EN = {
     "{p}: Pact Boon – Treasure ({card_name} aus dem Exil)": "{p}: Pact Boon – Treasure ({card_name} from exile)",
     "{me}: {c_card_name} – {top_name} ins Exil (spielbar)": "{me}: {c_card_name} – {top_name} into exile (playable)",
     "{p}: {c_card_name} – {top_name} ins Exil (spielbar)": "{p}: {c_card_name} – {top_name} into exile (playable)",
+    # SOS-Todos
+    "{me}: wirkt {card_name} (Kopie) – {n} Mana": "{me}: casts {card_name} (copy) – {n} mana",
+    "{me}: Great Hall – Mana jeder Farbe (1 Leben)": "{me}: Great Hall – mana of any color (1 life)",
+    "{me}: {land_name} – {pick_name} getappt": "{me}: {land_name} – {pick_name} tapped",
+    "{p}: {src_card_name} – {pick_name} von {opp} unter die Bibliothek":
+        "{p}: {src_card_name} – {pick_name} of {opp} on the bottom of the library",
     # SDS Paket E
     "{p}: {riku} – {x} Modi": "{p}: {riku} – {x} modes",
     "{p}: {card_name}": "{p}: {card_name}",

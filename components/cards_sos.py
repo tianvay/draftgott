@@ -548,8 +548,12 @@ _H_LINES = (
      lambda m: {"removal": ("tuck", 0, (), False, "spell", False)}),
     (re.compile(r"^this spell costs \{(\d+)\} less to cast if it targets an attacking creature\.$"), True,
      lambda m: {"self_discount": ("attacked", int(m.group(1)))}),
-    (re.compile(r"^\{\d+\}, sacrifice (?:~|this creature): destroy target artifact or enchantment\.$"), False,
-     lambda m: {"sac_perm_removal": "artifact_enchantment"}),
+    (re.compile(r"^(\{\d+\}), sacrifice (?:~|this creature): destroy target artifact or enchantment\.$"), False,
+     lambda m: {"sac_perm_removal": "artifact_enchantment", "sac_perm_cost": cost_alternatives(m.group(1))}),
+    # SOS-Todos: Sundering Archaic, Seething Song
+    (re.compile(r"^(\{\d+\}): put target card from a graveyard on the bottom of its owner's library\.$"), False,
+     lambda m: {"gy_hate_bottom": cost_alternatives(m.group(1))}),
+
     (re.compile(r"^all creatures get -(\d+)/-\1 until end of turn\.$"), True,
      lambda m: {"removal": ("sweep_damage", int(m.group(1)), (), False, "spell", False)}),
     (re.compile(r"^infusion — if you gained life this turn, destroy all creatures instead\.$"), True,
@@ -699,6 +703,32 @@ def _h_traits(low, spell):
     return out
 
 
+_LAND_RES = {
+    "land_surveil": re.compile(r"^((?:\{[^}]+\})+), \{t\}: surveil 1\.$"),
+    "prepare_land": re.compile(r"^((?:\{[^}]+\})+), \{t\}: target creature becomes prepared\.$"),
+    "fetch_basic": re.compile(r"^\{t\}, sacrifice (?:~|this land): search your library for a basic land card, put it "
+                              r"onto the battlefield tapped, then shuffle\.$"),
+    "hall_instsorc": re.compile(r"^\{t\}, pay 1 life: add one mana of any color\. spend this mana only to cast an "
+                                r"instant or sorcery spell\.$"),
+}
+
+
+def sos_land_traits(card):
+    """SOS-Laender: Tri-Laender (Surveil), Skycoach Waypoint, Terramorphic Expanse, Great Hall (frei nur {C}, jede
+    Farbe nur fuer Instants/Sorceries ueber battle.hall_mana)."""
+    out = {}
+    for _raw, low in _clean_lines(card):
+        for key in ("land_surveil", "prepare_land"):
+            m = _LAND_RES[key].match(low)
+            if m:
+                out[key] = cost_alternatives(m.group(1).upper())
+        if _LAND_RES["fetch_basic"].match(low):
+            out["fetch_basic"] = True
+        if _LAND_RES["hall_instsorc"].match(low):
+            out.update(hall_instsorc=True, land_colors=("C",))
+    return out
+
+
 def _walker_abilities(lines):
     """Paket H: alle Loyalty-Faehigkeiten eines Planeswalkers, wenn jede modelliert ist, sonst None."""
     abilities = []
@@ -795,6 +825,9 @@ def sos_traits(card, type_line, base):
         out.update(_h_traits(low.lstrip("•").strip() if low.startswith("•") else low, spell))
         out.update(_i_traits(low.lstrip("•").strip() if low.startswith("•") else low, spell))
         out.update(_j_traits(low, spell))
+        m = re.match(r"^add ((?:\{[wubrgc]\}){2,})\.$", low)
+        if m and spell:  # Ritual (Seething Song); ein Modus "Add ..." gehoert nur zum Modus (Konstrari Charm)
+            out["ritual_mana"] = _units(m.group(1))
         trigger = bool(re.match(r"^(when|whenever|at the beginning)\b", low))
         if not spell:
             m = res["etb_drain"].match(low)

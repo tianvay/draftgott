@@ -761,7 +761,7 @@ full log. The rules of the battle model are described in detail at the end of th
   Choreographed Sparks), casting from the graveyard (Flashback, The Dawning Archaic, Group Project, Nita), and token
   copies (Applied Geometry, Echocasting Symposium). Package J (hardest single cards): paradigm, the Elder Dragons
   (storm, cascade, casualty, affinity), Zaffai, Improvisation Capstone, Fix What's Broken, Moment of Reckoning, Pox
-  Plague, Page, Loose Leaf, and Fractalize. SOS is now modelled except for Seething Song (ritual) and the {2} ability of Sundering Archaic (both still open).
+  Plague, Page, Loose Leaf, and Fractalize. Since the SOS to-dos (2026-11-29) Seething Song (ritual, only if it makes more castable), the {2} ability of Sundering Archaic, the {1} cost of Shattered Acolyte, and the lands (tri-lands with surveil, Skycoach Waypoint, Terramorphic Expanse, Great Hall) are modelled too; deliberately not: the creature ability of the Great Hall and Petrified Hamlet. SOS is now fully covered.
 - Alchemy: Reality Fracture (YFRA), package A: perpetual, conjuring named cards, seek (Killian), Avoided
   Stairwurm, Zimone, Dina, Asymmetry Sage, Sparks Ablaze, Paradox Kraken, Boisterous Clique, Searing Soloist
   (cards to conjure are in `components/conjure.py`).

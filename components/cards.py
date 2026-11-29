@@ -660,6 +660,14 @@ class Card(NamedTuple):
     landwalk: str = ""  # Landwalk (702.14): Landtyp, z. B. "island" (Thada Adel)
     thada_steal: bool = False  # Thada Adel: Kampfschaden am Spieler -> Artefakt aus seiner Bibliothek, in diesem Zug spielbar
     opp_mill_double: bool = False  # Bruvac: Gegner millen doppelt so viele Karten
+    # SOS-Todos (2026-11-29)
+    ritual_mana: tuple = ()  # Ritual (Seething Song): Mana beim Aufloesen, nur fuer die Main Phase (battle.ritual_mana)
+    gy_hate_bottom: tuple = ()  # Sundering Archaic: Kosten von "Put target card from a graveyard on the bottom ..."
+    sac_perm_cost: tuple = ()  # Mana-Kosten zu sac_perm_removal (Shattered Acolyte: {1})
+    land_surveil: tuple = ()  # Land: Kosten von "<Mana>, {T}: Surveil 1" (SOS-Tri-Laender)
+    prepare_land: tuple = ()  # Land: Kosten von "<Mana>, {T}: Target creature becomes prepared" (Skycoach Waypoint)
+    fetch_basic: bool = False  # Land: "{T}, Sacrifice: basic land onto the battlefield tapped" (Terramorphic Expanse)
+    hall_instsorc: bool = False  # Land: "{T}, Pay 1 life: any color, only for instants/sorceries" (Great Hall)
 
 
 LANDCYCLE_RE = re.compile(
@@ -4278,6 +4286,9 @@ def _card_info(card):
     if out.is_land:
         sds = sds_land_traits(card)
         out = out._replace(**sds) if sds else out
+        from components.cards_sos import sos_land_traits
+        sos = sos_land_traits(card)
+        out = out._replace(**sos) if sos else out
     if not out.is_land:
         from components.cards_sos import sos_traits  # spaet importiert: cards_sos nutzt Helfer aus cards
         sos = sos_traits(card, type_line, out)

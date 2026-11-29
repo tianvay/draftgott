@@ -786,7 +786,7 @@ vollständigen Protokoll aufklappt. Die Regeln des Kampfmodells stehen ausführl
   Sparks), aus dem Friedhof wirken (Flashback, The Dawning Archaic, Group Project, Nita) und Token-Kopien (Applied
   Geometry, Echocasting Symposium). Paket J (schwerste Einzelkarten): Paradigm, die Elder Dragons (Storm, Cascade,
   Casualty, Affinity), Zaffai, Improvisation Capstone, Fix What's Broken, Moment of Reckoning, Pox Plague, Page,
-  Loose Leaf und Fractalize. Damit ist SOS bis auf Seething Song (Ritual) und die {2}-Fähigkeit von Sundering Archaic modelliert (beide noch offen).
+  Loose Leaf und Fractalize. Seit den SOS-Todos (29.11.2026) sind auch Seething Song (Ritual, nur wenn es mehr wirkbar macht), die {2}-Fähigkeit von Sundering Archaic, die {1}-Kosten von Shattered Acolyte und die Länder (Tri-Länder mit Surveil, Skycoach Waypoint, Terramorphic Expanse, Great Hall) modelliert; bewusst nicht: die Kreatur-Fähigkeit der Great Hall und Petrified Hamlet. Damit ist SOS vollständig abgedeckt.
 - Alchemy: Reality Fracture (YFRA), Paket A: Perpetual, Conjure benannter Karten, Seek (Killian), Avoided
   Stairwurm, Zimone, Dina, Asymmetry Sage, Sparks Ablaze, Paradox Kraken, Boisterous Clique, Searing Soloist
   (Karten zum Beschwören in `components/conjure.py`).
