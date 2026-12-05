@@ -542,6 +542,7 @@ def _live_help():
             t("An jeder Karte (Pool, Pack, Set-Ansicht) und im Seitenfenster: wie oft gedraftet, in wie vielen Decks, "
             "und die Siegquote der Games mit der Karte im Hauptdeck. Unter 20 Games ist sie grau: nur ein Hinweis."),
             t("Der Bericht zeigt die Zahlen der Deckkarten im Abschnitt „Deck“ (Kasten „Deine Draft-Statistik“)."),
+            t("Jedes Pack, das beim Draften ankommt, wird mit den eigenen Picks daraus gespeichert. Die Obsidian-Notiz des Drafts zeigt sie im Abschnitt „Gesehene Packs“ (P1p1, P1p2 … mit Kartenzahl, eigener Pick fett), damit du nach dem Draft nachschauen kannst, was zur Auswahl stand."),
             t("Pick Two und Drafts mit Menschen: Beim Draften nennt das Protokoll nur eine Draft-Kennung, kein Event. Das Set "
             "kommt dann aus den Karten; das erste Deck des Events, dessen Karten zu mindestens 80 % aus den Picks stammen, "
             "gehört zu diesem Draft und nennt das Event. Mit <code>python mtg_sim.py --statistik-neu</code> wird die "

@@ -22,6 +22,7 @@ EN = {
     "Ergebnisse": "Results",
     "Sideboard": "Sideboard",
     "Pack {n}": "Pack {n}",
+    "Gesehene Packs": "Packs seen",
     "Kartentext": "Card text",
     "Druck": "Printing",
     "Sieg {a}-{b}": "Win {a}-{b}",

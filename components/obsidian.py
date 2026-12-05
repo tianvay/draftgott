@@ -137,6 +137,26 @@ def _packs(rec):
     return packs
 
 
+def _seen_lines(rec, known):
+    """Gesehene Packs (Nutzer 05.12.2026): je Pack "P<Pack>p<Pick> (<Karten>): **Pick**, Rest". Ein neues Pack beginnt,
+    wenn das Pack wieder mehr Karten hat als das vorige. Nur gedraftete Karten sind Links (sonst leere Knoten)."""
+    lines, number, pick, prev = [], 0, 0, None
+    for p in rec.get("packs") or []:
+        cards = list(p.get("cards") or [])
+        if prev is None or len(cards) > prev:
+            number, pick = number + 1, 0
+        pick, prev = pick + 1, len(cards)
+        rest = list(cards)
+        shown = []
+        for n in p.get("picked") or []:
+            if n in rest:  # bei zwei gleichen Karten im Pack bleibt die zweite im Rest
+                rest.remove(n)
+                shown.append(f"**{_card_ref(n, known)}**")
+        shown += [_card_ref(n, known) for n in rest]
+        lines.append(f"- P{number}p{pick} ({len(cards)}): " + ", ".join(shown))
+    return lines
+
+
 def _card_ref(name, known):
     return link(name) if name in known else name
 
@@ -217,6 +237,9 @@ def build_notes(data, cards, assign, ratings):
             body += ["", f"## {t('Picks')}"]
             body += [f"- {t('Pack {n}', n=i)}: " + ", ".join(_card_ref(n, known) for n in p if not n.startswith("#"))
                      for i, p in enumerate(packs, 1)]
+        seen = _seen_lines(rec, known)
+        if seen:
+            body += ["", f"## {t('Gesehene Packs')}"] + seen
         if rec.get("matches"):
             body += ["", f"## {t('Matches')}"]
             for i, m in enumerate(rec["matches"], 1):

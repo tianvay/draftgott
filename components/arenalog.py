@@ -244,6 +244,8 @@ class DraftState:
             else:
                 self.pick_sizes = [None] * len(cards)
             self.picks = cards
+            if self.history and not self.history[-1]["picked"] and not self._packs[-1][1]:
+                self.history[-1]["pick"] = len(cards) + 1  # Pack kam vor der Pick-Liste derselben Zeile
         elif ev["kind"] == "pick":
             source = next((p for p in reversed(self._packs) if set(cards) <= p[0]), None)
             if source is not None:

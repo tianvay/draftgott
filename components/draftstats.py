@@ -385,6 +385,7 @@ class Tracker:
             rec["event"], rec["set"], changed = event, arenalog.set_from_event(event) or "", True
         if len(picks) > len(rec["picks"]):
             rec["picks"], rec["pick_sizes"], changed = picks, list(st.pick_sizes), True
+        changed = self._packs_update(rec) or changed
         if not rec.get("set") and self.set_lookup:
             sets = {}
             for g in st.picks:
@@ -394,6 +395,24 @@ class Tracker:
             if sets:
                 rec["set"], changed = max(sets, key=sets.get), True
         return changed
+
+    def _packs_update(self, rec):
+        """Pack-Protokoll (Nutzer 05.12.2026): jedes gesehene Pack mit den eigenen Picks daraus als
+        rec["packs"] = [{"pick", "cards", "picked"}] (Namen), damit man nach dem Draft nachschauen kann, was zur Auswahl
+        stand. Schluessel ist die Picknummer: Packs aus einem frueheren Lauf (Protokoll erst mitten im Draft) bleiben,
+        ein gemeldetes Pack ohne Pick ueberschreibt keines mit Pick. True, wenn sich etwas geaendert hat."""
+        by_pick = {p["pick"]: p for p in rec.get("packs") or []}
+        for h in self.state.history:
+            entry = {"pick": h["pick"], "cards": [self._name(g) for g in h["cards"]],
+                     "picked": [self._name(g) for g in h["picked"]]}
+            old = by_pick.get(entry["pick"])
+            if old is None or entry["picked"] or not old["picked"]:
+                by_pick[entry["pick"]] = entry
+        packs = [by_pick[k] for k in sorted(by_pick)]
+        if packs == (rec.get("packs") or []):
+            return False
+        rec["packs"] = packs
+        return True
 
     def _fits(self, rec, deck):
         """Stammen mindestens DECK_MATCH der Deckkarten (ohne Standardlaender) aus den Picks des Drafts?"""

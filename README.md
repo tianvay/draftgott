@@ -328,7 +328,7 @@ In Arena muss unter Optionen → Konto „Detailed Logs (Plugin Support)“ eing
   Seitenfenster der Knopf „Deck + Sideboard übernehmen“. Er wird klickbar, sobald der Deckbau in Arena mit „Fertig“
   abgeschlossen ist, und schreibt Deck (mit Standardländern) und Sideboard in die Kartenpool-Datei: Deckkarten auf
   Core, Sideboard auf Aus. Das Deck zählt nur, wenn mindestens 80 % seiner Karten aus den Picks stammen.
-- **Draft-Statistik:** Je Draft werden Picks, abgegebenes Deck und Match-Ergebnisse (je Game und Match) in
+- **Draft-Statistik:** Je Draft werden Picks, jedes gesehene Pack (mit den eigenen Picks daraus), abgegebenes Deck und Match-Ergebnisse (je Game und Match) in
   `draftstatistik.json` gesammelt (nicht im Git, `--statistik DATEI`), nur Draft- und Sealed-Events. Beim Start wird
   auch `Player-prev.log` nachgelesen; doppelt Gelesenes zählt nicht doppelt. An jeder Karte, im Seitenfenster und
   im Bericht: gedraftet, im Deck, Siegquote der Games mit der Karte im Hauptdeck (unter 20 Games grau). Bei Pick Two
@@ -357,7 +357,8 @@ Ordnername `obsidian/` ist auch an anderer Stelle im Projekt per `.gitignore` au
 beim Start und einige Sekunden nach jeder Änderung (Pick, Deck, Match), nur mit Kartendaten aus dem Scryfall-Cache.
 Von Hand: `python mtg_sim.py --obsidian` (oder `--obsidian D:/MeinVault` für einen anderen Ordner).
 
-- `Drafts/<Datum> <SET> <Format>.md`: Bilanz, Archetyp, Deck, Sideboard, Picks je Pack, Matches, Gegnerdeck.
+- `Drafts/<Datum> <SET> <Format>.md`: Bilanz, Archetyp, Deck, Sideboard, Picks je Pack, gesehene Packs (P1p1 … mit
+  Kartenzahl, eigener Pick fett), Matches, Gegnerdeck.
 - `Cards/<Name>.md`: je gedraftete Karte Set, Kosten, Bewertung, Archetypen, Zahlen wie in der Setauswertung, Kartentext.
 - `Sets/<SET>.md` und `Archetypes/<SET> <Farben> <Name>.md`: Summen, Spielhinweise, zugeordnete Karten, Drafts.
 
