@@ -208,7 +208,8 @@ def game_view(game, info, ratings=None):
     """Anzeige fuer Seite und Seitenfenster; info: {Arena-Nummer: Kartendaten (livedraft.card_summary)}; ratings:
     eigene Bewertung je Kartenname. Gruppen: Spielbar, Land, Kreatur, Removal, Spielbare Bombe (nur wenn das Deck eine
     Bombe hat: Bomben, die mit den Laendern auf dem Spielfeld bezahlbar sind) und je Farbe die Quellen (Laender, die
-    die Farbe erzeugen)."""
+    die Farbe erzeugen). Jede Karte der Bibliothek traegt "bomb" (Bombe, auch wenn noch nicht bezahlbar) fuer die
+    farbige Markierung."""
     if not game.active:
         return {"active": False}
     library, remaining = game.library()
@@ -258,7 +259,7 @@ def game_view(game, info, ratings=None):
         cards.append({"name": c["name"], "n": n, "deck": game.deck[g], "next": at_least_one(n, library, 1),
                       "in3": at_least_one(n, library, LOOK_AHEAD), "land": c["land"],
                       "creature": bool(c.get("creature")), "removal": c.get("removal", 0),
-                      "castable": g in castable_grps})
+                      "castable": g in castable_grps, "bomb": not c["land"] and bomb(g)})
     cards.sort(key=lambda c: (c["land"], -c["n"], -c["removal"], c["name"]))
     return {"active": True, "turn": game.turn, "library": library, "hand": game.hand_size(),
             "deck": sum(game.deck.values()), "groups": groups,

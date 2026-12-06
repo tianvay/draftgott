@@ -312,6 +312,7 @@ In Arena muss unter Optionen → Konto „Detailed Logs (Plugin Support)“ eing
   und je Karte die Chance für die nächste Karte und für mindestens eine unter den nächsten 3 Karten
   (hypergeometrisch), dazu übriges Removal (Karten und Punkte). Gilt für jedes Spiel (`components/gamestate.py`).
   „Spielbar“: Karten, die mit den eigenen Ländern auf dem Spielfeld bezahlbar sind (Haken an der Karte).
+  In der Kartenliste ist Removal farbig hinterlegt, Bomben (♛ Matchwinner) lila mit ♛.
 - **Im Spiel: Tricks bei offenem Mana:** Oben in der Spielansicht der Seite und im Trick-Warner (eigenes Fenster links
   unter dem Steuerfenster, nur im Spiel) alle Instants und Flash-Karten des Sets, die der
   Gegner mit seinen ungetappten Ländern jetzt wirken könnte. Hat er Zauber in mindestens zwei Farben gezeigt, nur Tricks in diesen Farben (und denen seiner

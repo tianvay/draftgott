@@ -479,6 +479,8 @@ def _live_help():
             "für die nächste Karte und für mindestens eine unter den nächsten 3 Karten (hypergeometrisch: 1 − "
             "C(L − n, k) / C(L, k) bei L Karten in der Bibliothek, n passenden, k gezogenen)."),
             t("Removal: übrige Karten und Punkte im Vergleich zum ganzen Deck."),
+            t("In der Kartenliste ist Removal farbig hinterlegt, Bomben (♛ Matchwinner) sind lila mit ♛ markiert, "
+            "auch wenn sie noch nicht bezahlbar sind."),
             t("<b>Spielbar</b> (oben in der Liste): Karten der Bibliothek, die du mit deinen Ländern auf dem Spielfeld "
             "bezahlen kannst (das Mana dieses Zuges, getappt oder nicht; Hybrid und Phyrexian werden berücksichtigt, "
             "X zählt 0). Länder selbst und andere Manaquellen (Kreaturen, Treasure) zählen nicht. Spielbare Karten "

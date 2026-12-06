@@ -909,7 +909,7 @@ h2 small{color:var(--muted);font-weight:400}
 #lgame th,#lgame td{padding:3px 10px;border-bottom:1px solid #4c5362;text-align:right}
 #lgame th{font-size:12px;color:var(--muted)}
 #lgame td.l,#lgame th.l{text-align:left}
-#lgame tr.land td{background:#202c22}#lgame tr.cast td{font-weight:700;background:#162235}#lgame tr.rem td{background:#372b16}
+#lgame tr.land td{background:#202c22}#lgame tr.cast td{font-weight:700;background:#162235}#lgame tr.rem td{background:#372b16}#lgame tr.bomb td{background:#3a1f5c}#lgame .btag{background:#5b1d99;color:#fff;border-radius:6px;padding:0 5px;font-size:11px;font-weight:700}
 #lgame .gcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px}
 #lgame .tricks{border-left:4px solid #8e2bd6;background:#261535;border-radius:6px;padding:6px 12px;margin:0 0 10px}
 #lgame .tricks h3{margin:0 0 4px;font-size:14px}
@@ -1977,7 +1977,7 @@ function renderGame(){
   const cols=el("div","gcols"),left=el("div"),right=el("div");cols.append(left,right);box.appendChild(cols);
   const t1=el("table"),h1=el("tr");
   [["Gruppe","l"],["übrig",""],["nächste Karte",""],["in 3 Karten",""]].forEach(([x,c])=>h1.appendChild(el("th",c||null,x)));t1.appendChild(h1);
-  for(const r of g.groups){const tr=el("tr",r.key==="land"?"land":r.key==="removal"?"rem":r.key==="castable"?"cast":null);
+  for(const r of g.groups){const tr=el("tr",r.key==="land"?"land":r.key==="removal"?"rem":r.key==="bomb"?"bomb":r.key==="castable"?"cast":null);
     tr.append(el("td","l",r.label),el("td",null,String(r.n)),el("td",null,pc(r.next)),el("td",null,pc(r.in3)));t1.appendChild(tr)}
   left.appendChild(t1);
   const rm=g.removal||{};
@@ -1986,8 +1986,9 @@ function renderGame(){
   if(!g.consistent)left.appendChild(el("div","lmsg","Die Bibliothek passt nicht genau zum Deck (z. B. Token oder Sideboard): Werte ungefähr."));
   const t2=el("table"),h2=el("tr");
   [["Karte","l"],["übrig",""],["nächste Karte",""],["in 3 Karten",""]].forEach(([x,c])=>h2.appendChild(el("th",c||null,x)));t2.appendChild(h2);
-  for(const c of g.cards){const tr=el("tr",c.land?"land":c.removal?"rem":null),n=el("td","l",(c.castable?"✓ ":"")+c.name);
+  for(const c of g.cards){const tr=el("tr",c.land?"land":c.bomb?"bomb":c.removal?"rem":null),n=el("td","l",(c.castable?"✓ ":"")+c.name);
     if(c.castable)n.title="Mit deinen Ländern auf dem Spielfeld bezahlbar";
+    if(c.bomb){const bt=el("span","btag","♛");bt.title="Bombe: ♛ Matchwinner";n.append(" ",bt)}
     if(c.removal)n.append(" ",el("span","rtag","R"+num(c.removal)));
     tr.append(n,el("td",null,c.n+" / "+c.deck),el("td",null,pc(c.next)),el("td",null,pc(c.in3)));t2.appendChild(tr)}
   right.appendChild(t2)}

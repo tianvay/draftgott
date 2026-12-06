@@ -28,7 +28,7 @@ RATING_ABBR = {"matchwinner": "♛", "splashworthy": "★", "mustplay": "MP", "p
 MARK = {"best": "◆", "arch": "●", "color": "○", "": "  "}
 COLORS = {"bg": "#161b24", "ink": "#e8ecf3", "muted": "#8d97a8", "arch": "#1f7a45", "color": "#2c3a52",
           "head": "#ffd166", "never": "#6b7280", "best": "#6d28b8", "hint": "#8e2bd6", "hint2": "#5b1d99",
-          "warn": "#b4462a", "warnsub": "#ffb59e", "ship": "#1d5f7a"}
+          "warn": "#b4462a", "warnsub": "#ffb59e", "ship": "#1d5f7a", "bomb": "#5b1d99"}
 HINT_STATE = {"in": "dein Archetyp", "near": "nahe dran"}
 
 
@@ -319,7 +319,7 @@ def trick_window_rows(snap):
 
 def game_rows(g):
     """Zeilen im Spiel: Bibliothek, Chancen je Gruppe (naechste Karte / in 3 Zuegen), Removal, Karten der Bibliothek
-    (die Tricks des Gegners stehen im Trick-Warner, trick_window_rows)."""
+    (Removal gruen, Bomben lila mit ♛; die Tricks des Gegners stehen im Trick-Warner, trick_window_rows)."""
     rows = [(t("Im Spiel · Zug {turn} · Bibliothek {library} · Hand {hand}", turn=g.get('turn', 0),
                library=g['library'], hand=g.get('hand', 0)), "head")]
     mana = g.get("mana") or {}
@@ -344,10 +344,11 @@ def game_rows(g):
     if spells:
         rows.append((t("Noch in der Bibliothek:"), "sub"))
     for c in spells:
-        text = ("✓ " if c.get("castable") else "   ") + f"{c['n']}× {c['name']}  {_pct(c['next'])}"
+        bomb = " ♛" if c.get("bomb") else ""
+        text = ("✓ " if c.get("castable") else "   ") + f"{c['n']}× {c['name']}{bomb}  {_pct(c['next'])}"
         if c.get("removal"):
             text += f"  R{_num(c['removal'])}"
-        rows.append((text, "arch" if c.get("removal") else "plain"))
+        rows.append((text, "bomb" if c.get("bomb") else ("arch" if c.get("removal") else "plain")))
     lands = [c for c in cards if c["land"]]
     if lands:
         rows.append((t("Länder: ") + ", ".join(f"{c['n']}× {c['name']}" for c in lands), "color"))
@@ -962,6 +963,8 @@ def _styles(text):
     text.tag_configure("best", background=COLORS["best"], font=("Segoe UI", 11, "bold"), spacing1=2, spacing3=2)
     text.tag_configure("hint", background=COLORS["hint"], foreground="#ffffff", font=("Segoe UI", 12, "bold"),
                        spacing1=4, spacing3=4)
+    text.tag_configure("bomb", background=COLORS["bomb"], foreground="#ffffff", font=("Segoe UI", 11, "bold"),
+                       spacing1=2, spacing3=2)  # Bombe in der Bibliothek (blinkt nicht, anders als hint)
     text.tag_configure("plain", spacing1=2, spacing3=2)
     text.tag_configure("never", foreground=COLORS["never"], spacing1=2, spacing3=2)
     text.tag_configure("msg", foreground=COLORS["muted"], font=("Segoe UI", 10, "italic"))

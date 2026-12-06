@@ -113,6 +113,7 @@ PAGE = {
     'Die Bibliothek passt nicht genau zum Deck (z. B. Token oder Sideboard): Werte ungefähr.':
         'The library does not exactly match the deck (e.g. tokens or sideboard): values approximate.',
     '"Mit deinen Ländern auf dem Spielfeld bezahlbar"': '"Payable with your lands on the battlefield"',
+    '"Bombe: ♛ Matchwinner"': '"Bomb: ♛ Matchwinner"',
     '"Tricks bei offenem Mana · Gegner offen "': '"Tricks with open mana · Opponent open "',
     '" von "+t.lands+" Ländern"': '" of "+t.lands+" lands"',
     '" · zeigt "': '" · shows "',
