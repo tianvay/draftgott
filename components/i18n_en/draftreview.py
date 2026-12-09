@@ -1,0 +1,32 @@
+"""Englische Texte der Draft-Rueckschau (components/draftreview.py)."""
+EN = {
+    "Draft-Rückschau": "Draft review",
+    "Was hätte ich anders picken können?": "What could I have picked differently?",
+    "Dein Pick": "Your pick",
+    "Empfehlung": "Recommendation",
+    "im Deck": "in deck",
+    "ohne Kategorie": "no category",
+    "Synergie +{n}": "Synergy +{n}",
+    "Deine Siegquote mit der Karte im Deck: {w} von {g} Games": "Your win rate with the card in the deck: {w} of {g} games",
+    "Keine Abweichung: jeder Pick war so gut wie die Empfehlung.": "No deviation: every pick was as good as the recommendation.",
+    "wie die Empfehlung: {a} von {b} Picks": "like the recommendation: {a} of {b} picks",
+    "Punkte liegen gelassen": "points left on the table",
+    "Archetyp des fertigen Decks": "archetype of the final deck",
+    "{n} Karten": "{n} cards",
+    "Größte Abweichungen": "Biggest deviations",
+    "Alle Packs": "All packs",
+    "Keine Abweichung in diesem Draft.": "No deviation in this draft.",
+    "Noch keine Drafts mit gespeicherten Packs. Seit dem Pack-Protokoll merkt sich der Live-Draft jedes Pack, das beim Draften ankommt; nach dem nächsten Live-Draft steht er hier.":
+        "No drafts with saved packs yet. Since the pack log, the live draft remembers every pack that arrives while drafting; after your next live draft it shows up here.",
+    "Bewertung": "Rating",
+    "Archetyp, wie ihn der Live-Draft aus den Picks bis zu diesem Pack sah": "Archetype as the live draft saw it from the picks up to this pack",
+    "Damals": "Back then",
+    "Archetyp des fertigen Decks: was mit dem Wissen von heute besser gewesen wäre": "Archetype of the final deck: what would have been better knowing what you know now",
+    "Mit Endarchetyp": "With final archetype",
+    "Nur Abweichungen": "Deviations only",
+    "Punkte wie im Live-Draft": "points as in the live draft",
+    "Je Pack stehen die Karten nach den Punkten des Live-Drafts (deine Kategorie, Archetyp-Zuordnung und Synergie zu den Picks davor), die beste zuerst. Gerechnet wird mit deinen Bewertungen von heute. „Damals“ nimmt den Archetyp, den der Live-Draft bis dahin erkannt hatte, „Mit Endarchetyp“ den des fertigen Decks.":
+        "In each pack the cards are sorted by the live draft's points (your category, archetype assignment and synergy with the earlier picks), best first. It uses your ratings as they are today. “Back then” uses the archetype the live draft had detected up to that point, “With final archetype” the one of the finished deck.",
+    "Scryfall nicht erreichbar, Rückschau ohne Kartendaten: {e}": "Scryfall not reachable, review without card data: {e}",
+    "Draft-Rückschau gespeichert: {path}": "Draft review saved: {path}",
+}

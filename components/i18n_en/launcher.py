@@ -4,6 +4,12 @@ EN = {
     "Live-Draft": "Live draft",
     "Setauswertung": "Set report",
     "Set bewerten": "Rate a set",
+    "Draft-Rückschau": "Draft review",
+    "Was hätte ich anders picken können?": "What could I have picked differently?",
+    "Jedes gespeicherte Pack als Bilder: dein Pick, die Empfehlung des Live-Drafts und was mit dem fertigen Archetyp besser gewesen wäre.":
+        "Every saved pack as pictures: your pick, the live draft's recommendation and what would have been better for your final archetype.",
+    "{n} Drafts mit gespeicherten Packs": "{n} drafts with saved packs",
+    "Rückschau öffnen": "Open review",
     "{name} läuft schon.": "{name} is already running.",
     "Nicht möglich: {e}": "Not possible: {e}",
     "Arena-Protokoll gefunden": "Arena log found",

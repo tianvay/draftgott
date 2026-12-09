@@ -571,6 +571,10 @@ def _live_help():
             "Live-Draft, aus dem Hauptdeck), beste und schwächste Karten (ab 10 Games), alle Karten als sortierbare "
             "Tabelle (gedraftet, Ø Pick-Nummer im Pack, im Deck, Games, Siegquote, Matches), Bewertung gegen "
             "Ergebnis je Kategorie und die Liste der Drafts.")]))
+        + _panel(t("Draft-Rückschau"), _ul([
+            t("Im Launcher (<code>draftgott.pyw</code>) <b>Rückschau öffnen</b> oder <code>python mtg_sim.py --rueckschau</code>: schreibt <code>draftrueckschau.html</code> aus den gespeicherten Packs und öffnet sie. „Was hätte ich anders picken können?“"),
+            t("Je Pack die Kartenbilder nach den Punkten des Live-Drafts (Kategorie, Archetyp-Zuordnung, Synergie zu den Picks davor), dein Pick türkis umrahmt, die Empfehlung (bei Pick Two die besten zwei) gestrichelt gelb. Oben: wie oft du wie die Empfehlung gepickt hast, liegen gelassene Punkte und die fünf größten Abweichungen."),
+            t("<b>Damals</b> rechnet mit dem Archetyp, den der Live-Draft bis zu diesem Pack erkannt hatte, <b>Mit Endarchetyp</b> mit dem des fertigen Decks. Gleich viele Punkte wie die Empfehlung zählen nicht als Abweichung. Es gelten deine Bewertungen von heute.")]))
         + _panel(t("Obsidian-Export"), _ul([
             t("Der Live-Draft schreibt die Draft-Statistik zusätzlich als verlinkte Markdown-Notizen nach "
               "<code>daten/obsidian</code> (nicht im Git): je Draft, je gedraftete Karte, je Set und je Archetyp. In "

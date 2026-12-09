@@ -251,6 +251,10 @@ def run(args):
         run_obsidian(args)
         if args.setauswertung is None:
             return
+    if args.rueckschau:  # Draft-Rueckschau: gespeicherte Packs als Bildansicht
+        from components.draftreview import run as run_review
+        run_review(args)
+        return
     if args.setauswertung is not None:  # Setauswertung aus der Draft-Statistik
         from components.setreport import run as run_set_report
         run_set_report(args)

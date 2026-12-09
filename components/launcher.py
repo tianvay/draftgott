@@ -3,7 +3,8 @@
 Start: Doppelklick auf draftgott.pyw (Windows, ohne Konsole) bzw. "python3 draftgott.pyw" oder der Eintrag im
 Ubuntu-Menue (Knopf "Ins Startmenue" im Launcher legt ~/.local/share/applications/draftgott.desktop an).
 
-Startoptionen sind nur noch Live-Draft, Setauswertung und Set bewerten. Drafthelper und Analyse gibt es nicht mehr als
+Startoptionen sind nur noch Live-Draft, Setauswertung und Set bewerten, dazu (Nutzer 09.12.2026) die Draft-Rueckschau
+("Was haette ich anders picken koennen?", components/draftreview.py) fuer Drafts mit gespeicherten Packs. Drafthelper und Analyse gibt es nicht mehr als
 eigenen Start: die Leute draften immer live und machen von dort mit Goldfish-Simulation und Kampf gegen Gegnerdecks
 weiter. Fuer Entwicklung und Kommandozeile bleibt mtg_sim.py mit allen Parametern.
 
@@ -29,6 +30,7 @@ from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from components import i18n, paths
+from components.draftreview import count_reviewable
 from components.draftstats import load_stats
 from components.html_base import esc
 from components.i18n import t
@@ -39,6 +41,8 @@ SCRIPT = ROOT / "mtg_sim.py"
 PORT = 8770
 VERSION = "0.9"
 MODES = ("live", "setreport", "setrate")
+EXTRA_MODES = ("review",)  # Draft-Rueckschau (09.12.2026); eigenes Tupel, MODES ist im Test festgeschrieben
+ALL_MODES = MODES + EXTRA_MODES
 STEAM_ARENA = "2141910"  # Steam-Nummer von MTG Arena (Proton-Ordner compatdata/<Nummer>)
 IDLE_EXIT = 150      # Sekunden ohne Abfrage: Fenster zu (versteckte Fenster fragen nur noch etwa minuetlich)
 FIRST_WAIT = 300     # Sekunden bis zur ersten Abfrage, bevor der Launcher aufgibt
@@ -63,6 +67,8 @@ def command(mode, lang, python=None, arena_log=None, set_code=None):
         args += ["--lang", lang]
     elif mode == "setrate":
         args = ["--set-bewerten", "--lang", lang]
+    elif mode == "review":
+        args = ["--rueckschau", "--lang", lang]
     else:
         raise ValueError(f"Modus: {mode}")
     return [py, str(SCRIPT)] + args
@@ -399,11 +405,12 @@ class State:
             running = job.running()
             code = None if running else job.code()
             jobs[mode] = {"running": running, "code": code, "tail": job.tail() if code else ""}
+        stats = load_stats(paths.data_file("draftstatistik.json"))
         return {"python": platform.python_version(), "system": platform.system() or sys.platform,
                 "linux": sys.platform.startswith("linux"),
                 "arena_log": str(log) if log else None, "arena_age": age,
                 "detailed": detailed_logs(log) if log else None,
-                "drafts": draft_counts(load_stats(paths.data_file("draftstatistik.json"))),
+                "drafts": draft_counts(stats), "reviews": count_reviewable(stats),
                 "enemy_decks": enemy_deck_count(ROOT / "enemydecks"), "jobs": jobs}
 
     def start(self, mode, set_code=None):
@@ -420,7 +427,8 @@ class State:
 
 
 def mode_name(mode):
-    return {"live": t("Live-Draft"), "setreport": t("Setauswertung"), "setrate": t("Set bewerten")}[mode]
+    return {"live": t("Live-Draft"), "setreport": t("Setauswertung"), "setrate": t("Set bewerten"),
+            "review": t("Draft-Rückschau")}[mode]
 
 
 # ---------- Server ----------
@@ -474,7 +482,7 @@ def make_server(state, port=PORT):
             try:
                 if path == "/api/start":
                     mode = body.get("mode")
-                    if mode not in MODES:
+                    if mode not in ALL_MODES:
                         raise ValueError(mode)
                     ok, msg = state.start(mode, body.get("set"))
                     self._json({"ok": ok, "error": msg})
@@ -546,6 +554,7 @@ def _icon(name):
         "live": '<circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="5"/><path d="M20 3v7M20 30v7M3 20h7M30 20h7"/>',
         "setreport": '<path d="M6 34h28M10 34V22M17 34V12M24 34V18M31 34V7"/>',
         "setrate": '<path d="M20 5l4.5 9.5 10.5 1.3-7.7 7.2 2 10.4L20 28.3 10.7 33.4l2-10.4L5 15.8l10.5-1.3z"/>',
+        "review": '<path d="M7 20a13 13 0 1 0 4-9.4"/><path d="M6 6v6h6"/><path d="M20 13v8l5 3"/>',
     }
     return (f'<svg class="ico" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" '
             f'stroke-linejoin="round" aria-hidden="true">{icons[name]}</svg>')
@@ -589,11 +598,11 @@ def render_page(st):
     texts = {"running": t("läuft"), "start": t("Starten"), "started": t("Gestartet."),
              "failed": t("{name} wurde mit einem Fehler beendet:"), "quit": t("Der Launcher ist beendet. Du kannst das Fenster schließen."),
              "desktop": t("Eintrag im Startmenü angelegt: {path}"),
-             "names": {m: mode_name(m) for m in MODES}}
+             "names": {m: mode_name(m) for m in ALL_MODES}}
     return PAGE.format(
         lang=lang, title=t("draftgott"), favicon=esc(logo_uri()), css=theme_css() + CSS, ui=FONT_UI, mono=FONT_MONO,
         version=VERSION, chips=_chips(st),
-        live=_icon("live"), setreport=_icon("setreport"), setrate=_icon("setrate"),
+        live=_icon("live"), setreport=_icon("setreport"), setrate=_icon("setrate"), review=_icon("review"),
         h_live=t("Live-Draft"), ready=t("Bereit für Arena"),
         d_live=t("Liest MTG Arena mit, bewertet jedes Pack, erkennt deinen Archetyp und blendet die Säulen über dem Spiel ein."),
         after=t("Nach dem Draft geht es im selben Fenster weiter: {goldfish} simulieren oder gegen Gegnerdecks kämpfen.",
@@ -604,6 +613,10 @@ def render_page(st):
         set_select=set_select, b_report=t("Auswertung öffnen"),
         h_rate=t("Set bewerten"), d_rate=t("Kategorie und Archetypen je Karte einmal festlegen. Gilt danach für jeden Draft."),
         b_rate=t("Set bewerten starten"),
+        h_review=t("Draft-Rückschau"), q_review=t("Was hätte ich anders picken können?"),
+        d_review=t("Jedes gespeicherte Pack als Bilder: dein Pick, die Empfehlung des Live-Drafts und was mit dem fertigen Archetyp besser gewesen wäre."),
+        n_review=t("{n} Drafts mit gespeicherten Packs", n=st.get("reviews", 0)),
+        b_review=t("Rückschau öffnen"),
         folder=t("Ordner öffnen"), desktop=desktop, quit=t("Beenden"),
         de_on=" on" if lang == "de" else "", en_on=" on" if lang == "en" else "",
         texts=json.dumps(texts, ensure_ascii=False).replace("</", "<\\/"),
@@ -631,8 +644,9 @@ main{flex:1;display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:auto
 .tile:hover{border-color:var(--dg-line2)}
 .tile h2{margin:0;font-size:19px;font-weight:600;display:flex;gap:10px;align-items:center}
 .tile p{margin:0;color:var(--dg-muted);font-size:14px}
+.tile p.q{color:var(--dg-text);font-style:italic}
 .ico{width:26px;height:26px;color:var(--dg-accent);flex:none}
-.hero{grid-row:span 2;background:linear-gradient(160deg,rgba(59,227,208,.15),rgba(59,227,208,0) 55%),var(--dg-panel);
+.hero{grid-row:span 3;background:linear-gradient(160deg,rgba(59,227,208,.15),rgba(59,227,208,0) 55%),var(--dg-panel);
   border-color:rgba(59,227,208,.45);padding:24px}
 .hero h2{font-size:34px;font-weight:700;letter-spacing:-.02em}
 .hero h2 .ico{width:38px;height:38px}
@@ -709,6 +723,13 @@ PAGE = """<!DOCTYPE html>
     <p>{d_rate}</p>
     <div class="go"><button class="start" data-mode="setrate">{b_rate}</button></div>
   </section>
+  <section class="tile" data-tile="review">
+    <h2>{review}{h_review} <span class="run"></span></h2>
+    <p class="q">{q_review}</p>
+    <p>{d_review}</p>
+    <div class="meta">{n_review}</div>
+    <div class="go"><button class="start" data-mode="review">{b_review}</button></div>
+  </section>
   <div class="msg" id="msg" role="status"></div>
 </main>
 <footer class="bot">
@@ -732,7 +753,7 @@ function apply(st){{
     const tile=document.querySelector('[data-tile="'+mode+'"]');if(!tile)continue;
     tile.classList.toggle("running",j.running);
     tile.querySelector(".run").textContent=TX.running;
-    const b=tile.querySelector(".start");if(mode!=="setreport")b.disabled=j.running;
+    const b=tile.querySelector(".start");if(mode!=="setreport"&&mode!=="review")b.disabled=j.running;
     if(!j.running&&j.code&&seen[mode]!=="err"){{seen[mode]="err";msg(TX.failed.replace("{{name}}",TX.names[mode]),false,j.tail)}}
     if(j.running)seen[mode]="run";
   }}

@@ -28,12 +28,14 @@ Es gibt drei Teile:
 **Launcher (Windows und Ubuntu):** `draftgott.pyw` doppelklicken (Windows, ohne Konsolenfenster) bzw.
 `python3 draftgott.pyw` (Ubuntu). Es öffnet sich ein eigenes Fenster (App-Fenster des Standardbrowsers, wenn er
 Chromium-basiert ist wie Chrome, Brave, Vivaldi oder Edge; sonst von Edge, Chrome oder Chromium; ohne diese der
-normale Browser. Firefox kann keine App-Fenster) mit drei Startoptionen:
+normale Browser. Firefox kann keine App-Fenster) mit vier Startoptionen:
 
 - **Live-Draft:** liest MTG Arena mit (siehe „Live-Draft“). Nach dem Draft geht es im selben Fenster weiter:
   Goldfish-Simulation und Kampf gegen Gegnerdecks starten direkt im Drafthelper.
 - **Setauswertung:** die Statistik deiner Drafts eines Sets; das Set wählst du im Launcher.
 - **Set bewerten:** Kategorie und Archetypen je Karte festlegen.
+- **Draft-Rückschau:** „Was hätte ich anders picken können?“ Jedes gespeicherte Pack als Bilder mit deinem Pick und
+  der Empfehlung (siehe „Draft-Rückschau“).
 
 Oben zeigt der Launcher, ob Python bereit ist, ob das Arena-Protokoll gefunden wurde und ob in Arena „Detailed
 Logs“ an sind; darunter die Drafts je Set und die Zahl der gesammelten Gegnerdecks. Unten: Sprache (DE/EN, wird in
@@ -131,6 +133,7 @@ geklärt; Abweichungen davon stehen mit Regelnummer im Code bzw. in den Regeln d
 | `components/signals.py` | Im Draft: offene Farben (Wheel, späte und genommene starke Karten), Pick Two erkennen |
 | `components/draftstats.py` | Draft-Statistik (`draftstatistik.json`): Decks und Matches sammeln, Zahlen je Karte |
 | `components/setreport.py` | Setauswertung als HTML-Seite (`--setauswertung`) |
+| `components/draftreview.py` | Draft-Rückschau: gespeicherte Packs als Bildansicht mit Pick und Empfehlung (`--rueckschau`) |
 | `components/obsidian.py` | Obsidian-Export: Drafts, Karten, Sets und Archetypen als verlinkte Notizen (`--obsidian`) |
 | `components/setrating.py` | Set bewerten: Kategorie und Archetypen je Karte eines Sets (`--set-bewerten`) |
 | `components/symbols.py` | Original-Manasymbole von Scryfall (Cache `scryfall_symbols.json`) |
@@ -350,6 +353,18 @@ Im Launcher **Auswertung öffnen** (oder `python mtg_sim.py --setauswertung [SET
 Games), alle Karten (sortierbar: gedraftet, Ø Pick-Nummer im Pack, im Deck, Games, Siegquote, Matches), Bewertung
 gegen Ergebnis je Kategorie, Liste der Drafts.
 
+### Draft-Rückschau (`--rueckschau`)
+
+Im Launcher **Rückschau öffnen** (oder `python mtg_sim.py --rueckschau`): schreibt `berichte/draftrueckschau.html`
+aus den gespeicherten Packs (Pack-Protokoll) und öffnet sie. Oben wählst du den Draft (neueste zuerst, mit Format,
+Bilanz und Archetyp). Je Pack (P1p1, P1p2 …) stehen die Kartenbilder nach den Punkten des Live-Drafts (Kategorie,
+Archetyp-Zuordnung, Synergie zu den Picks davor), die beste zuerst; dein Pick hat einen türkisen Rahmen, die
+Empfehlung (bei Pick Two die besten zwei) einen gestrichelten gelben. Kacheln oben: wie oft du wie die Empfehlung
+gepickt hast, wie viele Punkte liegen geblieben sind, Archetyp des fertigen Decks und Bilanz; dazu die fünf größten
+Abweichungen. Schalter **Damals** (Archetyp, wie ihn der Live-Draft bis zu diesem Pack erkannt hatte) und **Mit
+Endarchetyp** (Archetyp des fertigen Decks, also mit dem Wissen von heute); **Nur Abweichungen** blendet passende
+Picks aus. Gerechnet wird mit deinen Bewertungen von heute. Maus auf eine Karte vergrößert sie.
+
 ### Obsidian-Export (`--obsidian [ORDNER]`)
 
 Der Live-Draft schreibt die Draft-Statistik zusätzlich als verlinkte Markdown-Notizen in einen
@@ -531,6 +546,7 @@ Aktivierung pro Runde sind fest im Skript (siehe „Feste Annahmen“).
 | `--statistik DATEI` | `draftstatistik.json` | Draft-Statistik des Live-Drafts (nicht im Git). |
 | `--statistik-neu` | | Draft-Statistik aus `Player-prev.log` und `Player.log` neu aufbauen (alte Datei als `draftstatistik.backup.json`). |
 | `--setauswertung [SET]` | | Setauswertung als HTML-Seite `setauswertung_<set>.html` (ohne SET: Set mit den meisten Drafts). |
+| `--rueckschau` | | Draft-Rückschau als HTML-Seite `draftrueckschau.html`: gespeicherte Packs mit Pick und Empfehlung. |
 | `--obsidian [ORDNER]` | `obsidian` | Obsidian-Export der Draft-Statistik (Standard `daten/obsidian`, nicht im Git). |
 | `--set-bewerten [SET]` | | Set bewerten: Seite, auf der man je Karte eines fertig umgesetzten Sets (TRK mit dem Bonusblatt SDS, FRA, SOS) Kategorie und Archetypen festlegt (ohne SET: Auswahl auf der Seite). |
 | `--neu-laden` | aus | Kartendaten werden in `scryfall_cache.json` neben dem Script gespeichert, bei späteren Läufen werden nur unbekannte Karten nachgeladen. Mit `--neu-laden` wird alles frisch von Scryfall geholt. |

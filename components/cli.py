@@ -39,6 +39,9 @@ def parse_args(argv=None):
     ap.add_argument("--setauswertung", nargs="?", const="", default=None, metavar="SET",
                     help="Setauswertung: die Draft-Statistik eines Sets als HTML-Seite setauswertung_<set>.html "
                          "(ohne SET: das Set mit den meisten Drafts)")
+    ap.add_argument("--rueckschau", action="store_true",
+                    help="Draft-Rueckschau: die gespeicherten Packs aller Drafts als Bildansicht berichte/draftrueckschau.html "
+                         "(was haette ich anders picken koennen?)")
     ap.add_argument("--obsidian", nargs="?", const="obsidian", default=None, metavar="ORDNER",
                     help="Obsidian-Export: Drafts, Karten, Archetypen und Sets der Draft-Statistik als verlinkte "
                          "Markdown-Notizen in einen Obsidian-Vault (Standard: daten/obsidian, nicht im Git); der "
@@ -111,6 +114,6 @@ def parse_args(argv=None):
     args = ap.parse_args(argv)
     if not args.deckfile and args.drafthelper is None and args.overlay is None and args.setauswertung is None \
             and not args.statistik_neu and args.turnier is None \
-            and args.set_bewerten is None and args.obsidian is None:
+            and args.set_bewerten is None and args.obsidian is None and not args.rueckschau:
         ap.error("Bitte eine Deckliste angeben oder --drafthelper verwenden")
     return args
